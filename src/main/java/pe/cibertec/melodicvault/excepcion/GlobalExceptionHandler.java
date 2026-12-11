@@ -22,7 +22,7 @@ public class GlobalExceptionHandler {
         for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
             campos.put(fe.getField(), fe.getDefaultMessage());
         }
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", campos));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", campos));
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)
@@ -39,7 +39,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleJsonInvalido(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", null));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", null));
     }
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
@@ -60,14 +60,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DatosInvalidosException.class)
     public ResponseEntity<ErrorResponse> handleDatosInvalidos(DatosInvalidosException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", ex.getCampos()));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", ex.getCampos()));
     }
 
     // dos ediciones a la vez: la segunda recibe 409 (contrato)
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleVersion(ObjectOptimisticLockingFailureException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
-                "Otro usuario modificó este artista. Recarga e intenta de nuevo.", null));
+                "Otro usuario modificÃ³ este artista. Recarga e intenta de nuevo.", null));
     }
 
     @ExceptionHandler(ArchivoInvalidoException.class)
@@ -75,10 +75,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse(ex.getMessage(), null));
     }
 
-    // el archivo pasó el límite de spring.servlet.multipart.max-file-size
+    // el archivo pasÃ³ el lÃ­mite de spring.servlet.multipart.max-file-size
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleArchivoGrande(MaxUploadSizeExceededException ex) {
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse("El archivo no puede superar 15 MB", null));
+    }
+
+    @ExceptionHandler(LimiteFirmasException.class)
+    public ResponseEntity<Map<String, Object>> handleLimiteFirmas(LimiteFirmasException ex) {
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("error", ex.getMessage());
+        respuesta.put("restantesHoy", ex.getRestantesHoy());
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(respuesta);
     }
 }

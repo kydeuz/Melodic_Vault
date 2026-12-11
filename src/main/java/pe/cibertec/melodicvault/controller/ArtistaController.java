@@ -27,13 +27,16 @@ public class ArtistaController {
     private final ArtistaMapper mapper;
     private final ArtistaGestionService gestion;
     private final PermisosArtista permisos;
+    private final pe.cibertec.melodicvault.interfacesService.IFirmaService firmaService;
 
     public ArtistaController(IArtistaService artistaService, ArtistaMapper mapper,
-                             ArtistaGestionService gestion, PermisosArtista permisos) {
+                             ArtistaGestionService gestion, PermisosArtista permisos,
+                             pe.cibertec.melodicvault.interfacesService.IFirmaService firmaService) {
         this.artistaService = artistaService;
         this.mapper = mapper;
         this.gestion = gestion;
         this.permisos = permisos;
+        this.firmaService = firmaService;
     }
 
 
@@ -74,6 +77,13 @@ public class ArtistaController {
             return null;
         }
         return auth.getName();   // eemail como principal
+    }
+
+    @PostMapping("/{id}/firmar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FirmaResponse firmar(@PathVariable Integer id, Authentication auth) {
+        Usuario usuario = permisos.usuarioActual(auth);
+        return firmaService.firmar(id, usuario.getEmail());
     }
 
     @PostMapping

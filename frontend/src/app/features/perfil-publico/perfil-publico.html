@@ -1,0 +1,165 @@
+﻿@if (cargando) {
+  <section class="estado">
+    <div class="loader"></div>
+    <p>Cargando perfil del artista...</p>
+  </section>
+} @else if (error) {
+  <section class="estado">
+    <p class="error">{{ error }}</p>
+    <a routerLink="/" class="volver">Volver a descubrir</a>
+  </section>
+} @else if (artista) {
+  <main class="perfil">
+    <a routerLink="/" class="volver">
+      <span>←</span> Volver a descubrir
+    </a>
+
+    <section class="portada">
+      <div class="portada-disco">
+        <div class="vinilo" [class.vinilo-sonando]="reproduciendo">
+          <div class="vinilo-centro">♫</div>
+        </div>
+      </div>
+      <div class="identidad">
+        <span class="genero">{{ artista.genero }}</span>
+        <h1>{{ artista.nombre }}</h1>
+        <p class="subtitulo">Artista de Melodic Vault</p>
+      </div>
+    </section>
+
+    <section class="seccion firmas">
+      <div class="seccion-titulo">
+        <div>
+          <span class="etiqueta">LA COMUNIDAD</span>
+          <h2>Camino a desbloquear su canal</h2>
+        </div>
+        <span class="contador">{{ artista.firmas }} / {{ artista.meta }}</span>
+      </div>
+      <div class="barra">
+        <div class="barra-progreso" [style.width.%]="porcentajeFirmas()"></div>
+      </div>
+      <p class="descripcion">
+        @if (artista.canalHabilitado) {
+          ¡Su canal ya está desbloqueado!
+        } @else {
+          Cada firma acerca al artista a desbloquear su canal.
+        }
+      </p>
+    </section>
+
+    <section class="seccion musica">
+      <span class="etiqueta">ESCUCHA SU MÚSICA</span>
+      <h2>{{ artista.clipTitulo || 'Su clip musical' }}</h2>
+
+      <audio
+        #clipAudio
+        [src]="urlClip()"
+        preload="metadata"
+        (timeupdate)="actualizarProgreso(clipAudio)"
+        (ended)="finalizarClip()">
+      </audio>
+
+      <div class="reproductor">
+        <button class="boton-reproducir"
+          type="button"
+          (click)="reproducirClip(clipAudio)"
+          [attr.aria-label]="reproduciendo ? 'Pausar clip' : 'Reproducir clip'">
+          {{ reproduciendo ? 'Ⅱ' : '▶' }}
+        </button>
+
+        <div class="reproductor-info">
+          <strong>{{ artista.clipTitulo || artista.nombre }}</strong>
+          <span>
+            @if (artista.clipUrl) {
+              {{ reproduciendo ? 'Reproduciendo clip del artista...' : 'Escucha un adelanto de 10 segundos' }}
+            } @else {
+              {{ reproduciendo ? 'Reproduciendo melodía de ejemplo...' : 'Melodía instrumental de ejemplo · 10 segundos' }}
+            }
+          </span>
+          <div class="barra-audio">
+            <div class="progreso-audio" [style.width.%]="progresoClip"></div>
+          </div>
+        </div>
+        <span class="duracion-audio">10 s</span>
+      </div>
+    </section>
+
+    <section class="seccion">
+      <span class="etiqueta">EN VIVO</span>
+      <h2>Próximas presentaciones</h2>
+      @if (artista.salas.length > 0) {
+        <div class="lista">
+          @for (sala of artista.salas; track sala.id) {
+            <article class="item">
+              <div class="item-icono">♫</div>
+              <div class="item-info">
+                <h3>{{ sala.titulo }}</h3>
+                <p>{{ sala.lugar || 'Lugar por confirmar' }}</p>
+                <span>{{ sala.fecha | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <span class="tipo">{{ sala.tipo }}</span>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="descripcion">Todavía no hay presentaciones anunciadas.</p>
+      }
+    </section>
+
+    <section class="seccion canal">
+      <span class="etiqueta">CANAL MELODIC VAULT</span>
+      <h2>Canal del artista</h2>
+      @if (artista.canalHabilitado) {
+        <p class="descripcion">¡Su canal está abierto! El artista ya puede organizar encuentros LIVE con sus firmantes.</p>
+      } @else {
+        <p class="descripcion">Faltan {{ artista.meta - artista.firmas }} firmas para desbloquear su canal.</p>
+      }
+    </section>
+
+    @if (artista.albumes.length > 0) {
+      <section class="seccion">
+        <span class="etiqueta">SU MÚSICA</span>
+        <h2>Discografía</h2>
+        @for (album of artista.albumes; track album.id) {
+          <article class="album">
+            <div class="album-portada">♫</div>
+            <div class="album-contenido">
+              <h3>{{ album.titulo }}</h3>
+              <span>{{ album.anio }}</span>
+              @if (album.canciones.length > 0) {
+                <ol class="canciones">
+                  @for (cancion of album.canciones; track cancion.id) {
+                    <li><span>{{ cancion.numeroPista }}.</span> {{ cancion.titulo }}</li>
+                  }
+                </ol>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+
+    @if (artista.spotifyUrl || artista.youtubeUrl || artista.instagramUrl || artista.tiktokUrl) {
+      <section class="seccion redes">
+        <span class="etiqueta">ENCUÉNTRALO TAMBIÉN EN</span>
+        <h2>Sus redes</h2>
+        <div class="redes-enlaces">
+          @if (artista.spotifyUrl) {
+            <a [href]="artista.spotifyUrl" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
+          }
+          @if (artista.youtubeUrl) {
+            <a [href]="artista.youtubeUrl" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+          }
+          @if (artista.instagramUrl) {
+            <a [href]="artista.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+          }
+          @if (artista.tiktokUrl) {
+            <a [href]="artista.tiktokUrl" target="_blank" rel="noopener noreferrer">TikTok ↗</a>
+          }
+        </div>
+      </section>
+    }
+  </main>
+}
+
+<p style="color:#c78bea;text-align:center;padding:12px">{{ diagnostico }}</p>

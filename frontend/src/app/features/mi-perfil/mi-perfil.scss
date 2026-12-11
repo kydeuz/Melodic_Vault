@@ -1,0 +1,227 @@
+﻿:host {
+  display: block;
+  min-height: 100%;
+}
+
+.perfil-container {
+  min-height: 70vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 35px 18px;
+  color: #f5edf9;
+}
+
+.perfil-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 38px;
+  border: 1px solid rgba(199, 139, 234, 0.22);
+  border-radius: 22px;
+  background: linear-gradient(145deg, #1b1423, #100d16);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.3);
+}
+
+.encabezado {
+  text-align: center;
+  margin-bottom: 28px;
+
+  h1 {
+    margin: 24px 0 8px;
+    font-size: 25px;
+  }
+
+  p {
+    color: #a99aaf;
+    font-size: 14px;
+  }
+}
+
+.marca {
+  color: #f5edf9;
+  font-weight: 800;
+  letter-spacing: 3px;
+
+  span {
+    color: #c78bea;
+  }
+}
+
+.selector {
+  display: flex;
+  padding: 5px;
+  margin-bottom: 25px;
+  border-radius: 12px;
+  background: #100d16;
+
+  button {
+    flex: 1;
+    padding: 11px 5px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #a99aaf;
+    cursor: pointer;
+  }
+
+  button.activo {
+    background: #392445;
+    color: #e8c9fa;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+
+  label {
+    margin: 13px 0 8px;
+    color: #e4d6ec;
+    font-size: 13px;
+  }
+
+  input,
+  select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #493653;
+    border-radius: 10px;
+    outline: none;
+    background: #100d16;
+    color: #fff;
+    font: inherit;
+    box-sizing: border-box;
+
+    &:focus {
+      border-color: #c78bea;
+    }
+  }
+
+  select option {
+    background: #1b1423;
+  }
+}
+
+.boton-principal {
+  width: 100%;
+  margin-top: 22px;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #a65bc9;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #bd79dc;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+
+.mensaje {
+  margin: 15px 0 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.error {
+  color: #ff8c9c;
+}
+
+.exito {
+  color: #9ce6b1;
+}
+
+.nota {
+  margin: 25px 0 0;
+  color: #8e8196;
+  font-size: 12px;
+  text-align: center;
+}
+
+.usuario-info {
+  margin: 30px 0;
+  padding: 25px;
+  border-radius: 14px;
+  background: #100d16;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  p {
+    color: #eee0f5;
+  }
+
+  .avatar {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 15px;
+    border-radius: 50%;
+    background: #392445;
+    color: #d9a7f1;
+    font-size: 30px;
+  }
+
+  .rol,
+  .ciudad {
+    display: block;
+    margin-top: 10px;
+    color: #c78bea;
+    font-size: 13px;
+  }
+
+  .ciudad {
+    color: #a99aaf;
+  }
+}
+
+@media (max-width: 480px) {
+  .perfil-card {
+    padding: 25px 20px;
+  }
+}
+
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper input {
+  padding-right: 48px;
+}
+
+.ojo-password {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #a99aaf;
+  cursor: pointer;
+}
+
+.ojo-password:hover {
+  color: #c78bea;
+}
+
+.ojo-password svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -1,0 +1,120 @@
+<section class="discover">
+
+  @if (error) {
+    <div class="message error">{{ error }}</div>
+  }
+
+  @if (!cargando && artistas.length === 0 && !error) {
+    <div class="message">Todavía no hay artistas registrados.</div>
+  }
+
+  <div class="artist-feed">
+    @for (artista of artistas; track artista.id) {
+      <article #artistCard class="artist-card" [attr.data-artist-id]="artista.id">
+
+        <audio [src]="urlClip(artista)" preload="metadata"></audio>
+
+        <div class="card-top">
+          <span class="genre-chip">
+  {{ artista.genero }}
+  <button type="button"
+          class="genre-sound-button"
+          [class.sound-active]="sonidoActivado"
+          (click)="activarSonido(); $event.stopPropagation()"
+          [attr.aria-label]="sonidoActivado ? 'Desactivar sonido' : 'Activar sonido'">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+    </svg>
+  </button>
+</span>
+          <span class="support-count">{{ artista.firmas }} <small>PEPAS</small></span>
+        </div>
+
+        <div class="card-center">
+          <div class="record" [class.record-playing]="artistaSonando === artista.id">
+            <div class="record-grooves"></div>
+            <div class="record-label">
+              <span>♫</span>
+            </div>
+          </div>
+          <span class="record-caption">MELODIC VAULT</span>
+          @if (artistaSonando === artista.id) {
+            <span class="clip-playing">♪ Reproduciendo clip</span>
+          }
+        </div>
+
+        <div class="card-bottom">
+          <h2>{{ artista.nombre }}</h2>
+
+          @if (artista.proximaSala) {
+            <div class="event-block">
+              <span class="detail-label">
+                {{ artista.proximaSala.tipo === 'LIVE' ? 'PRÓXIMO LIVE' : 'PRÓXIMA GIRA' }}
+              </span>
+              <p class="event-title">{{ artista.proximaSala.titulo }}</p>
+              <p class="event-detail">
+                {{ artista.proximaSala.lugar || 'Lugar por confirmar' }}
+                · {{ artista.proximaSala.fecha | date:'dd/MM/yyyy · HH:mm' }}
+              </p>
+            </div>
+          } @else if (artista.ciudades.length > 0) {
+            <div class="event-block">
+              <span class="detail-label">¿DÓNDE QUIEREN VERLO?</span>
+              <p class="event-detail">
+                {{ artista.ciudades[0].firmas }} en {{ artista.ciudades[0].ciudad }}
+                @if (artista.ciudades.length > 1) {
+                  y {{ artista.ciudades[1].firmas }} en {{ artista.ciudades[1].ciudad }}
+                }
+                quieren verlo en vivo.
+              </p>
+            </div>
+          }
+
+          <div class="signature-heading">
+            <span>Camino a desbloquear su canal</span>
+            <strong>{{ artista.firmas }} / {{ artista.meta }}</strong>
+          </div>
+
+          <div class="progress" role="progressbar"
+               [attr.aria-valuenow]="artista.firmas"
+               [attr.aria-valuemin]="0"
+               [attr.aria-valuemax]="artista.meta">
+            <span [style.width.%]="porcentajeFirmas(artista)"></span>
+          </div>
+
+          <div class="card-actions">
+            <div class="action-half">
+              @if (artista.miNumero !== null) {
+                <span class="signature-status">Firmante #{{ artista.miNumero }} ✓</span>
+              } @else if (artista.firmas >= artista.meta) {
+                <span class="signature-status">✦ Meta lograda</span>
+              } @else {
+                <button
+  type="button"
+  (click)="firmar(artista)"
+  [disabled]="firmandoArtistaId !== null"
+>
+  {{ firmandoArtistaId === artista.id ? 'Firmando...' : 'Es una pepa ♡' }}
+</button>
+              }
+            </div>
+
+            <div class="action-half">
+              <a class="profile-button" [routerLink]="['/@' + artista.slug]">
+                Ver perfil
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (cargando) {
+    <div class="loading">Descubriendo artistas...</div>
+  }
+
+</section>
+
+

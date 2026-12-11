@@ -1,0 +1,21 @@
+﻿<header class="mobile-header">
+  <a class="brand" routerLink="/">MELODIC<span>VAULT</span></a>
+  
+</header>
+
+<main class="app-main">
+  <router-outlet />
+</main>
+
+<nav class="bottom-nav">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+    <span class="nav-icon">♫</span>
+    <span>Descubrir</span>
+  </a>
+  <a routerLink="/mi-perfil" routerLinkActive="active">
+    <span class="nav-icon">◎</span>
+    <span>Mi perfil</span>
+  </a>
+</nav>
+
+
