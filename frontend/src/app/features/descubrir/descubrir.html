@@ -88,15 +88,10 @@
               @if (artista.miNumero !== null) {
                 <span class="signature-status">Firmante #{{ artista.miNumero }} ✓</span>
               } @else if (artista.firmas >= artista.meta) {
-                <span class="signature-status">✦ Meta lograda</span>
-              } @else {
-                <button
-  type="button"
-  (click)="firmar(artista)"
-  [disabled]="firmandoArtistaId !== null"
->
-  {{ firmandoArtistaId === artista.id ? 'Firmando...' : 'Es una pepa ♡' }}
-</button>
+                <span class="signature-status">✦ Meta lograda</span>              } @else {
+              <button type="button" disabled style="opacity:.6; cursor:not-allowed">
+                Es una pepa ♡ (en desarrollo)
+              </button>
               }
             </div>
 

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ArtistaService } from '../../core/services/artista.service';
 import { CommonModule } from '@angular/common';
@@ -35,11 +35,12 @@ export class MiPerfil {
   error = '';
   mensaje = '';
 
-  constructor(
-    public auth: AuthService,
-    private router: Router,
-    private artistaService: ArtistaService
-  ) {}
+    constructor(
+      public auth: AuthService,
+      private router: Router,
+      private artistaService: ArtistaService,
+      private cdr: ChangeDetectorRef
+    ) {}
 
   alternarPassword(): void {
     this.mostrarPassword = !this.mostrarPassword;
@@ -66,14 +67,14 @@ export class MiPerfil {
       email: this.email.trim(),
       password: this.password
     }).pipe(
-      finalize(() => this.cargando = false)
+      finalize(() => { this.cargando = false; this.cdr.markForCheck(); })
     ).subscribe({
       next: () => {
         this.mensaje = '¡Bienvenido a Melodic Vault!';
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error = err.error?.mensaje || err.error?.message ||
+        this.error = err.error?.error ||
           'No se pudo iniciar sesión. Verifica tus datos.';
       }
     });
@@ -106,15 +107,17 @@ export class MiPerfil {
         email: datos.email,
         password: datos.password
       })),
-      finalize(() => this.cargando = false)
+      finalize(() => { this.cargando = false; this.cdr.markForCheck(); })
     ).subscribe({
       next: () => {
         this.mensaje = '¡Tu cuenta fue creada correctamente!';
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error = err.error?.mensaje || err.error?.message ||
-          'No se pudo completar el registro. Comprueba si la cuenta ya existe.';
+        const campos = err.error?.campos;
+        this.error = (campos && Object.values(campos)[0]) ||
+          err.error?.error ||
+          'No se pudo completar el registro.';
       }
     });
   }
@@ -137,7 +140,7 @@ export class MiPerfil {
     this.error = '';
 
     this.artistaService.firmar(artistaId).pipe(
-      finalize(() => this.cargando = false)
+      finalize(() => { this.cargando = false; this.cdr.markForCheck(); })
     ).subscribe({
       next: respuesta => {
         localStorage.removeItem(clave);
