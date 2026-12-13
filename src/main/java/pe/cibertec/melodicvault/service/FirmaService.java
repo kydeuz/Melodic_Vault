@@ -96,25 +96,15 @@ public class FirmaService implements IFirmaService {
         firma.setFecha(LocalDateTime.now(zona));
         firmaRepo.save(firma);
 
-        artista.setFirmas(numero);
+        artistaRepo.incrementarFirmas(idArtista);
 
-        if (numero >= meta) {
-            artista.setCanalHabilitado(true);
+        boolean llegoAMeta = numero >= meta;
+        if (llegoAMeta) {
+            artistaRepo.habilitarCanal(idArtista);
+            salaService.crearLiveInicial(artistaRepo.getReferenceById(idArtista));
         }
 
-        artistaRepo.save(artista);
-
-        if (numero >= meta) {
-            salaService.crearLiveInicial(artista);
-        }
-
-        return new FirmaResponse(
-                idArtista,
-                numero,
-                numero,
-                meta,
-                artista.getCanalHabilitado(),
-                restantesHoy);
+        return new FirmaResponse(idArtista, numero, numero, meta, llegoAMeta, restantesHoy);
     }
 
     @Override

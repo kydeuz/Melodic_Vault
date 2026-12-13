@@ -16,7 +16,8 @@ import pe.cibertec.melodicvault.modelo.Usuario;
 import pe.cibertec.melodicvault.service.ArtistaGestionService;
 import pe.cibertec.melodicvault.service.ArtistaMapper;
 import pe.cibertec.melodicvault.service.PermisosArtista;
-
+import pe.cibertec.melodicvault.dto.FirmaResponse;
+import pe.cibertec.melodicvault.interfacesService.IFirmaService;
 import java.util.List;
 
 @RestController
@@ -27,13 +28,15 @@ public class ArtistaController {
     private final ArtistaMapper mapper;
     private final ArtistaGestionService gestion;
     private final PermisosArtista permisos;
+    private final IFirmaService firmaService;
 
     public ArtistaController(IArtistaService artistaService, ArtistaMapper mapper,
-                             ArtistaGestionService gestion, PermisosArtista permisos) {
+                             ArtistaGestionService gestion, PermisosArtista permisos, IFirmaService firmaService) {
         this.artistaService = artistaService;
         this.mapper = mapper;
         this.gestion = gestion;
         this.permisos = permisos;
+        this.firmaService = firmaService;
     }
 
 
@@ -96,4 +99,11 @@ public class ArtistaController {
     public void eliminar(@PathVariable int id, Authentication auth) {
         gestion.eliminar(id, permisos.usuarioActual(auth));
     }
+
+    @PostMapping("/{id}/firmar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FirmaResponse firmar(@PathVariable int id, Authentication auth) {
+        return firmaService.firmar(id, permisos.usuarioActual(auth).getEmail());
+    }
+
 }
