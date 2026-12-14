@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component, HostListener, OnInit, OnDestroy, AfterViewInit,
   ElementRef, ViewChildren, QueryList, inject, signal
 } from '@angular/core';
@@ -275,10 +275,19 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
     this.artistaService.firmar(artista.id).subscribe({
       next: respuesta => {
-        artista.miNumero = respuesta.numero;
-        artista.firmas = respuesta.total;
-        artista.meta = respuesta.meta;
-        artista.canalHabilitado = respuesta.canalHabilitado;
+        this.artistas.update(lista =>
+          lista.map(a =>
+            a.id === artista.id
+              ? {
+                  ...a,
+                  miNumero: respuesta.numero,
+                  firmas: respuesta.total,
+                  meta: respuesta.meta,
+                  canalHabilitado: respuesta.canalHabilitado
+                }
+              : a
+          )
+        );
         this.firmandoArtistaId.set(null);
       },
       error: err => {

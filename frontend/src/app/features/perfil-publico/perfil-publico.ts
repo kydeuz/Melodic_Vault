@@ -1,10 +1,10 @@
-﻿import {
+import {
   Component, DestroyRef, OnInit, OnDestroy,
   inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { switchMap, timeout } from 'rxjs';
+import { switchMap, timeout, catchError, EMPTY } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ArtistaService } from '../../core/services/artista.service';
 import { ArtistaDetalle } from '../../core/models/artista.model';
@@ -47,11 +47,23 @@ export class PerfilPublico implements OnInit, OnDestroy {
         this.detenerReproduccion();
 
         if (!slug) {
-          throw new Error('No se encontró el identificador del artista.');
+          this.error.set('No se encontró el identificador del artista.');
+          this.diagnostico.set('No se recibió el identificador del artista.');
+          this.cargando.set(false);
+          return EMPTY;
         }
 
         return this.artistaService.obtenerArtistaPorSlug(slug).pipe(
-          timeout({ first: 10000 })
+          timeout({ first: 10000 }),
+          catchError(err => {
+            console.error('Error al cargar el perfil:', err);
+            this.error.set(
+              err.error?.error || err.message || 'No se pudo cargar el perfil.'
+            );
+            this.diagnostico.set('La consulta terminó con un error.');
+            this.cargando.set(false);
+            return EMPTY;
+          })
         );
       }),
       takeUntilDestroyed(this.destroyRef)
@@ -64,14 +76,6 @@ export class PerfilPublico implements OnInit, OnDestroy {
           `Datos recibidos correctamente: ${artista.nombre}`
         );
         this.progresoClip.set(0);
-      },
-      error: err => {
-        console.error('Error al cargar el perfil:', err);
-        this.error.set(
-          err.error?.error || err.message || 'No se pudo cargar el perfil.'
-        );
-        this.diagnostico.set('La consulta terminó con un error.');
-        this.cargando.set(false);
       }
     });
   }

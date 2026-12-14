@@ -1,4 +1,4 @@
-﻿import { Component, computed, signal, OnInit } from '@angular/core';
+import { Component, computed, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -95,15 +95,22 @@ export class MiPerfil implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.cargarPerfilAutenticado();
+  }
+
+  private cargarPerfilAutenticado(): void {
     const artistaId = this.auth.obtenerUsuario()?.artistaId;
 
-    if (artistaId !== null && artistaId !== undefined) {
-      this.artistaStore.cargarPerfil(artistaId).subscribe({
-        error: () => {
-          // El error se conserva en ArtistaStore.
-        }
-      });
+    if (artistaId === null || artistaId === undefined) {
+      this.artistaStore.limpiarPerfil();
+      return;
     }
+
+    this.artistaStore.cargarPerfil(artistaId).subscribe({
+      error: () => {
+        // El error se conserva en ArtistaStore.
+      }
+    });
   }
   firmasRestantes(meta: number | null, firmas: number | null): number {
     return Math.max(0, (meta ?? 50) - (firmas ?? 0));
@@ -137,6 +144,7 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: () => {
         this.mensaje.set('¡Bienvenido a Melodic Vault!');
+        this.cargarPerfilAutenticado();
         this.procesarFirmaPendiente();
       },
       error: (err) => {
@@ -177,6 +185,7 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: () => {
         this.mensaje.set('¡Tu cuenta fue creada correctamente!');
+        this.cargarPerfilAutenticado();
         this.procesarFirmaPendiente();
       },
       error: (err) => {
@@ -644,6 +653,7 @@ export class MiPerfil implements OnInit {
 
   cerrarSesion(): void {
     this.auth.cerrarSesion();
+    this.artistaStore.limpiarPerfil();
     this.modalCrearArtista.set(false);
     this.email.set('');
     this.password.set('');
@@ -653,13 +663,3 @@ export class MiPerfil implements OnInit {
     this.modo.set('login');
   }
 }
-
-
-
-
-
-
-
-
-
-

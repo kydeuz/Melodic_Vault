@@ -1,4 +1,4 @@
-﻿import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
 
@@ -74,6 +74,12 @@ export class ArtistaStore {
   }
 
   limpiarError(): void {
+    this.errorActual.set('');
+  }
+
+  limpiarPerfil(): void {
+    this.perfilActual.set(null);
+    this.cargandoActual.set(false);
     this.errorActual.set('');
   }
 
