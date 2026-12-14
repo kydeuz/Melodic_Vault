@@ -1,4 +1,4 @@
-﻿<section class="perfil-container">
+<section class="perfil-container">
   <div class="perfil-card">
 
     <ng-container *ngIf="!auth.estaAutenticado(); else sesionActiva">
@@ -470,6 +470,125 @@
 
             </section>
 
+            <!-- Gestión de fechas y eventos -->
+            <section class="seccion-fechas">
+
+              <div class="encabezado-discografia">
+                <div>
+                  <h3>Mis fechas</h3>
+                  <p>Organiza tus giras y encuentros en vivo.</p>
+                </div>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  (click)="abrirFormularioSala()">
+                  Agregar fecha
+                </button>
+              </div>
+
+              <p class="mensaje error" *ngIf="errorSala()">
+                {{ errorSala() }}
+              </p>
+
+              <p class="mensaje exito" *ngIf="mensajeSala()">
+                {{ mensajeSala() }}
+              </p>
+
+              <form
+                class="formulario-discografia"
+                *ngIf="mostrarFormularioSala()"
+                (ngSubmit)="guardarSala()">
+
+                <h4>Nueva fecha</h4>
+
+                <label for="tipoSala">Tipo de evento</label>
+                <select
+                  id="tipoSala"
+                  name="tipoSala"
+                  [ngModel]="tipoSala()"
+                  (ngModelChange)="tipoSala.set($event)">
+                  <option value="GIRA">Gira</option>
+                  <option value="LIVE">Live</option>
+                </select>
+
+                <label for="tituloSala">Título del evento</label>
+                <input
+                  id="tituloSala"
+                  name="tituloSala"
+                  type="text"
+                  [ngModel]="tituloSala()"
+                  (ngModelChange)="tituloSala.set($event)"
+                  maxlength="100"
+                  placeholder="Ej. Gira de verano"
+                  required>
+
+                <label for="lugarSala">
+                  {{ tipoSala() === 'GIRA' ? 'Lugar de presentación' : 'Enlace de reunión' }}
+                </label>
+                <input
+                  id="lugarSala"
+                  name="lugarSala"
+                  [type]="tipoSala() === 'LIVE' ? 'url' : 'text'"
+                  [ngModel]="lugarSala()"
+                  (ngModelChange)="lugarSala.set($event)"
+                  maxlength="120"
+                  [placeholder]="tipoSala() === 'GIRA' ? 'Ciudad o local' : 'https://meet.google.com/...'"
+                  required>
+
+                <label for="fechaSala">Fecha y hora</label>
+                <input
+                  id="fechaSala"
+                  name="fechaSala"
+                  type="datetime-local"
+                  [ngModel]="fechaSala()"
+                  (ngModelChange)="fechaSala.set($event)"
+                  required>
+
+                <div class="acciones-discografia">
+                  <button
+                    type="button"
+                    class="boton-cancelar"
+                    (click)="cancelarFormularioSala()">
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="boton-principal"
+                    [disabled]="cargandoSalas()">
+                    {{ cargandoSalas() ? 'Guardando...' : 'Guardar fecha' }}
+                  </button>
+                </div>
+              </form>
+
+              <p *ngIf="artista.salas.length === 0">
+                Todavía no has programado ninguna fecha.
+              </p>
+
+              <article
+                class="tarjeta-album"
+                *ngFor="let sala of artista.salas">
+
+                <div class="encabezado-album">
+                  <div>
+                    <span>{{ sala.tipo === 'GIRA' ? 'GIRA' : 'LIVE' }}</span>
+                    <h4>{{ sala.titulo }}</h4>
+                    <p>{{ sala.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+                    <p>{{ sala.lugar }}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="boton-eliminar"
+                    [disabled]="cargandoSalas()"
+                    (click)="eliminarSala(sala.id)">
+                    Eliminar
+                  </button>
+                </div>
+
+              </article>
+            </section>
             <!-- Gestión del clip musical -->
             <section class="seccion-clip">
               <div class="encabezado-clip">
@@ -481,7 +600,15 @@
 
               <div class="reproductor-clip" *ngIf="urlClip() as audioUrl">
                 <p>Tu clip actual</p>
-                <audio controls [src]="audioUrl"></audio>
+                <audio #reproductorClip controls [src]="audioUrl"></audio>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  [disabled]="guardandoInicioClip()"
+                  (click)="guardarInicioClip(reproductorClip.currentTime)">
+                  {{ guardandoInicioClip() ? 'Guardando...' : 'Usar este punto de inicio' }}
+                </button>
               </div>
 
               <div class="formulario-clip">

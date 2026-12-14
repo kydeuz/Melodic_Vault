@@ -1,4 +1,4 @@
-﻿@if (cargando()) {
+@if (cargando()) {
   <section class="estado">
     <div class="loader"></div>
     <p>Cargando perfil del artista...</p>
@@ -25,26 +25,6 @@
         <h1>{{ artistaActual.nombre }}</h1>
         <p class="subtitulo">Artista de Melodic Vault</p>
       </div>
-    </section>
-
-    <section class="seccion firmas">
-      <div class="seccion-titulo">
-        <div>
-          <span class="etiqueta">LA COMUNIDAD</span>
-          <h2>Camino a desbloquear su canal</h2>
-        </div>
-        <span class="contador">{{ artistaActual.firmas }} / {{ artistaActual.meta }}</span>
-      </div>
-      <div class="barra">
-        <div class="barra-progreso" [style.width.%]="porcentajeFirmas()"></div>
-      </div>
-      <p class="descripcion">
-        @if (artistaActual.canalHabilitado) {
-          ¡Su canal ya está desbloqueado!
-        } @else {
-          Cada firma acerca al artista a desbloquear su canal.
-        }
-      </p>
     </section>
 
     <section class="seccion musica">
@@ -80,31 +60,65 @@
             <div class="progreso-audio" [style.width.%]="progresoClip()"></div>
           </div>
         </div>
-        <span class="duracion-audio">10 s</span>
+        <span class="duracion-audio"> Clip completo</span>
       </div>
     </section>
 
-    <section class="seccion">
-      <span class="etiqueta">EN VIVO</span>
-      <h2>Próximas presentaciones</h2>
-      @if (artistaActual.salas.length > 0) {
-        <div class="lista">
-          @for (sala of artistaActual.salas; track sala.id) {
-            <article class="item">
-              <div class="item-icono">♫</div>
-              <div class="item-info">
-                <h3>{{ sala.titulo }}</h3>
-                <p>{{ sala.lugar || 'Lugar por confirmar' }}</p>
-                <span>{{ sala.fecha | date:'dd/MM/yyyy' }}</span>
-              </div>
-              <span class="tipo">{{ sala.tipo }}</span>
-            </article>
-          }
+    <section class="seccion firmas">
+      <div class="seccion-titulo">
+        <div>
+          <span class="etiqueta">LA COMUNIDAD</span>
+          <h2>Camino a desbloquear su canal</h2>
         </div>
-      } @else {
-        <p class="descripcion">Todavía no hay presentaciones anunciadas.</p>
-      }
+        <span class="contador">{{ artistaActual.firmas }} / {{ artistaActual.meta }}</span>
+      </div>
+      <div class="barra">
+        <div class="barra-progreso" [style.width.%]="porcentajeFirmas()"></div>
+      </div>
+      <p class="descripcion">
+        @if (artistaActual.canalHabilitado) {
+          ¡Su canal ya está desbloqueado!
+        } @else {
+          Cada firma acerca al artista a desbloquear su canal.
+        }
+      </p>
     </section>
+
+    @if (artistaActual.canalHabilitado) {
+      <section class="seccion">
+        <span class="etiqueta">GIRAS Y ENCUENTROS</span>
+        <h2>Próximas fechas</h2>
+
+        @if (artistaActual.salas.length > 0) {
+          <div class="lista">
+            @for (sala of artistaActual.salas; track sala.id) {
+              <article class="item">
+                <div class="item-icono">♫</div>
+
+                <div class="item-info">
+                  <span class="tipo">{{ sala.tipo }}</span>
+                  <h3>{{ sala.titulo }}</h3>
+                  <p>{{ sala.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+
+                  @if (sala.tipo === 'GIRA') {
+                    <p>{{ sala.lugar || 'Lugar por confirmar' }}</p>
+                  } @else {
+                    <a
+                      [href]="sala.lugar"
+                      target="_blank"
+                      rel="noopener noreferrer">
+                      Unirme
+                    </a>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="descripcion">Todavía no hay presentaciones anunciadas.</p>
+        }
+      </section>
+    }
 
     <section class="seccion canal">
       <span class="etiqueta">CANAL MELODIC VAULT</span>

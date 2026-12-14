@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component, DestroyRef, OnInit, OnDestroy,
   inject, signal
 } from '@angular/core';
@@ -47,8 +47,8 @@ export class PerfilPublico implements OnInit, OnDestroy {
         this.detenerReproduccion();
 
         if (!slug) {
-          this.error.set('No se encontró el identificador del artista.');
-          this.diagnostico.set('No se recibió el identificador del artista.');
+          this.error.set('No se encontrÃ³ el identificador del artista.');
+          this.diagnostico.set('No se recibiÃ³ el identificador del artista.');
           this.cargando.set(false);
           return EMPTY;
         }
@@ -60,7 +60,7 @@ export class PerfilPublico implements OnInit, OnDestroy {
             this.error.set(
               err.error?.error || err.message || 'No se pudo cargar el perfil.'
             );
-            this.diagnostico.set('La consulta terminó con un error.');
+            this.diagnostico.set('La consulta terminÃ³ con un error.');
             this.cargando.set(false);
             return EMPTY;
           })
@@ -112,10 +112,7 @@ export class PerfilPublico implements OnInit, OnDestroy {
     const inicio = Math.max(0, artista?.clipInicioSeg || 0);
 
     try {
-      if (
-        audio.currentTime < inicio ||
-        audio.currentTime >= inicio + this.duracionClip
-      ) {
+      if (audio.currentTime < inicio || audio.ended) {
         audio.currentTime = inicio;
         this.progresoClip.set(0);
       }
@@ -189,8 +186,8 @@ export class PerfilPublico implements OnInit, OnDestroy {
       }, 50);
 
     } catch (err) {
-      console.error('No se pudo iniciar la melodía de ejemplo:', err);
-      this.error.set('No se pudo iniciar la melodía de ejemplo.');
+      console.error('No se pudo iniciar la melodÃ­a de ejemplo:', err);
+      this.error.set('No se pudo iniciar la melodÃ­a de ejemplo.');
       this.reproduciendo.set(false);
     }
   }
@@ -211,15 +208,12 @@ export class PerfilPublico implements OnInit, OnDestroy {
 
     const inicio = Math.max(0, artista.clipInicioSeg || 0);
     const transcurrido = Math.max(0, audio.currentTime - inicio);
+    const duracionTotal = audio.duration - inicio;
 
-    this.progresoClip.set(
-      Math.min((transcurrido / this.duracionClip) * 100, 100)
-    );
-
-    if (transcurrido >= this.duracionClip) {
-      audio.pause();
-      this.reproduciendo.set(false);
-      this.progresoClip.set(100);
+    if (Number.isFinite(duracionTotal) && duracionTotal > 0) {
+      this.progresoClip.set(
+        Math.min((transcurrido / duracionTotal) * 100, 100)
+      );
     }
   }
 
@@ -258,3 +252,4 @@ export class PerfilPublico implements OnInit, OnDestroy {
     this.audioContext?.close();
   }
 }
+

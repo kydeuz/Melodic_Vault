@@ -881,3 +881,44 @@ form {
     padding: 18px 14px;
   }
 }
+
+.seccion-fechas {
+  margin-top: 28px;
+  padding: 25px;
+  border: 1px solid rgba(199, 139, 234, 0.2);
+  border-radius: 16px;
+  background: #100d16;
+  color: #a99aaf;
+
+  h3, h4, p, span, label {
+    color: #a99aaf;
+  }
+
+  > .tarjeta-album {
+    margin-top: 16px;
+
+    .encabezado-album > div {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .encabezado-album p {
+      margin: 0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .seccion-fechas {
+    padding: 18px 14px;
+
+    > .encabezado-discografia,
+    > .tarjeta-album .encabezado-album {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

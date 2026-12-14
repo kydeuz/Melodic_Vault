@@ -4,7 +4,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.cibertec.melodicvault.dto.SalaRequest;
 import pe.cibertec.melodicvault.dto.SalaResponse;
-import pe.cibertec.melodicvault.excepcion.ConflictoException;
 import pe.cibertec.melodicvault.excepcion.RecursoNoEncontradoException;
 import pe.cibertec.melodicvault.interfaces.IArtista;
 import pe.cibertec.melodicvault.interfaces.ISala;
@@ -40,7 +39,7 @@ public class SalaService implements ISalaService {
         sala.setTipo(TIPO_LIVE);
         sala.setTitulo(TITULO_LIVE_INICIAL);
         sala.setFecha(LocalDateTime.now().plusDays(DIAS_HASTA_LIVE_INICIAL));
-        // lugar vacío: la entidad lo guarda como "Por confirmar" (@PrePersist)
+        // lugar vacÃ­o: la entidad lo guarda como "Por confirmar" (@PrePersist)
         return salaRepo.save(sala);
     }
 
@@ -51,10 +50,6 @@ public class SalaService implements ISalaService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Artista no encontrado"));
         permisos.exigirDuenoOAdmin(artista, usuario);
 
-        // un LIVE solo se publica si el artista ya llegó a la meta de firmas
-        if (TIPO_LIVE.equals(req.tipo()) && !Boolean.TRUE.equals(artista.getCanalHabilitado())) {
-            throw new ConflictoException("El canal de este artista aún no está habilitado");
-        }
 
         Sala sala = new Sala();
         sala.setArtista(artista);
@@ -79,3 +74,4 @@ public class SalaService implements ISalaService {
                 sala.getTipo(), sala.getTitulo(), sala.getLugar(), sala.getFecha());
     }
 }
+

@@ -11,6 +11,7 @@ import { Genero } from '../../core/models/genero.model';
 import { ArtistaStore } from '../../core/stores/artista.store';
 import { AlbumService, AlbumRequest } from '../../core/services/album.service';
 import { CancionService, CancionRequest } from '../../core/services/cancion.service';
+import { SalaService, SalaRequest } from '../../core/services/sala.service';
 
 @Component({
   selector: 'app-mi-perfil',
@@ -80,6 +81,17 @@ export class MiPerfil implements OnInit {
   cargandoClip = signal(false);
   errorClip = signal('');
   mensajeClip = signal('');
+  guardandoInicioClip = signal(false);
+
+  // Gestión de fechas y eventos
+  mostrarFormularioSala = signal(false);
+  tipoSala = signal<'GIRA' | 'LIVE'>('GIRA');
+  tituloSala = signal('');
+  lugarSala = signal('');
+  fechaSala = signal('');
+  cargandoSalas = signal(false);
+  errorSala = signal('');
+  mensajeSala = signal('');
 
   // Enlace generado automáticamente a partir del nombre artístico
   slugPreview = computed(() => this.generarSlug(this.nombreArtistico()));
@@ -91,7 +103,8 @@ export class MiPerfil implements OnInit {
     private generoService: GeneroService,
     public artistaStore: ArtistaStore,
     private albumService: AlbumService,
-    private cancionService: CancionService
+    private cancionService: CancionService,
+    private salaService: SalaService
   ) {}
 
   ngOnInit(): void {
@@ -300,6 +313,41 @@ export class MiPerfil implements OnInit {
     return `http://localhost:8080${ruta.startsWith('/') ? '' : '/'}${ruta}`;
   }
 
+  guardarInicioClip(segundos: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || this.guardandoInicioClip()) return;
+
+    const inicio = Math.floor(segundos);
+
+    if (!Number.isFinite(inicio) || inicio < 0) return;
+
+    this.guardandoInicioClip.set(true);
+    this.errorClip.set('');
+    this.mensajeClip.set('');
+
+    const datos: ActualizarArtistaRequest = {
+      nombre: artista.nombre,
+      generoId: artista.generoId,
+      clipInicioSeg: inicio,
+      version: artista.version,
+      spotifyUrl: artista.spotifyUrl ?? undefined,
+      youtubeUrl: artista.youtubeUrl ?? undefined,
+      instagramUrl: artista.instagramUrl ?? undefined,
+      tiktokUrl: artista.tiktokUrl ?? undefined
+    };
+
+    this.artistaStore.guardarCambios(artista.id, datos).pipe(
+      finalize(() => this.guardandoInicioClip.set(false))
+    ).subscribe({
+      next: () => {
+        this.mensajeClip.set(`Punto de inicio guardado: ${inicio} segundos.`);
+      },
+      error: () => {
+        this.errorClip.set('No se pudo guardar el punto de inicio.');
+      }
+    });
+  }
   seleccionarClip(event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0] ?? null;
@@ -365,6 +413,95 @@ export class MiPerfil implements OnInit {
     });
   }
 
+  abrirFormularioSala(): void {
+    this.tipoSala.set('GIRA');
+    this.tituloSala.set('');
+    this.lugarSala.set('');
+    this.fechaSala.set('');
+    this.errorSala.set('');
+    this.mensajeSala.set('');
+    this.mostrarFormularioSala.set(true);
+  }
+
+  guardarSala(): void {
+    const artista = this.artistaStore.perfil();
+    const titulo = this.tituloSala().trim();
+    const lugar = this.lugarSala().trim();
+    const fecha = this.fechaSala();
+
+    if (!artista || !titulo || !lugar || !fecha) {
+      this.errorSala.set('Completa todos los campos.');
+      return;
+    }
+
+    if (titulo.length > 100 || lugar.length > 120) {
+      this.errorSala.set('Revisa la longitud del título o del lugar/enlace.');
+      return;
+    }
+
+    if (new Date(fecha).getTime() <= Date.now()) {
+      this.errorSala.set('La fecha debe ser futura.');
+      return;
+    }
+
+    const datos: SalaRequest = {
+      artistaId: artista.id,
+      tipo: this.tipoSala(),
+      titulo,
+      lugar,
+      fecha
+    };
+
+    this.cargandoSalas.set(true);
+    this.errorSala.set('');
+    this.mensajeSala.set('');
+
+    this.salaService.crearSala(datos).pipe(
+      finalize(() => this.cargandoSalas.set(false))
+    ).subscribe({
+      next: () => {
+        this.mostrarFormularioSala.set(false);
+        this.mensajeSala.set('Evento guardado correctamente.');
+        this.artistaStore.cargarPerfil(artista.id).subscribe({
+          error: () => this.errorSala.set('El evento se guardó, pero no se pudo actualizar la lista.')
+        });
+      },
+      error: err => {
+        this.errorSala.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo guardar el evento.'
+        );
+      }
+    });
+  }
+
+  eliminarSala(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || !confirm('¿Eliminar este evento?')) return;
+
+    this.cargandoSalas.set(true);
+    this.errorSala.set('');
+    this.mensajeSala.set('');
+
+    this.salaService.eliminarSala(id).pipe(
+      finalize(() => this.cargandoSalas.set(false))
+    ).subscribe({
+      next: () => {
+        this.mensajeSala.set('Evento eliminado correctamente.');
+        this.artistaStore.cargarPerfil(artista.id).subscribe();
+      },
+      error: err => {
+        this.errorSala.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo eliminar el evento.'
+        );
+      }
+    });
+  }
+
+  cancelarFormularioSala(): void {
+    this.mostrarFormularioSala.set(false);
+    this.errorSala.set('');
+  }
   private generarSlug(nombre: string): string {
     return nombre
       .normalize('NFD')

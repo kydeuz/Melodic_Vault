@@ -17,6 +17,8 @@ export class ArtistaStore {
   private readonly artistaService = inject(ArtistaService);
   private readonly authService = inject(AuthService);
 
+  private solicitudActual = 0;
+
   private readonly perfilActual = signal<ArtistaDetalle | null>(null);
   private readonly cargandoActual = signal(false);
   private readonly errorActual = signal('');
@@ -26,33 +28,53 @@ export class ArtistaStore {
   readonly error = this.errorActual.asReadonly();
 
   crearPerfil(datos: CrearArtistaRequest): Observable<ArtistaDetalle> {
+    const solicitud = ++this.solicitudActual;
     this.cargandoActual.set(true);
     this.errorActual.set('');
 
     return this.artistaService.crearArtista(datos).pipe(
       tap(artista => {
-        this.perfilActual.set(artista);
-        this.authService.actualizarArtistaId(artista.id);
+        if (solicitud === this.solicitudActual) {
+          this.perfilActual.set(artista);
+          this.authService.actualizarArtistaId(artista.id);
+        }
       }),
       catchError((error: unknown) => {
-        this.establecerError(error, 'No se pudo crear el perfil de artista.');
+        if (solicitud === this.solicitudActual) {
+          this.establecerError(error, 'No se pudo crear el perfil de artista.');
+        }
         return throwError(() => error);
       }),
-      finalize(() => this.cargandoActual.set(false))
+      finalize(() => {
+        if (solicitud === this.solicitudActual) {
+          this.cargandoActual.set(false);
+        }
+      })
     );
   }
 
   cargarPerfil(id: number): Observable<ArtistaDetalle> {
+    const solicitud = ++this.solicitudActual;
     this.cargandoActual.set(true);
     this.errorActual.set('');
 
     return this.artistaService.obtenerArtistaPorId(id).pipe(
-      tap(artista => this.perfilActual.set(artista)),
+      tap(artista => {
+        if (solicitud === this.solicitudActual) {
+          this.perfilActual.set(artista);
+        }
+      }),
       catchError((error: unknown) => {
-        this.establecerError(error, 'No se pudo cargar tu perfil de artista.');
+        if (solicitud === this.solicitudActual) {
+          this.establecerError(error, 'No se pudo cargar tu perfil de artista.');
+        }
         return throwError(() => error);
       }),
-      finalize(() => this.cargandoActual.set(false))
+      finalize(() => {
+        if (solicitud === this.solicitudActual) {
+          this.cargandoActual.set(false);
+        }
+      })
     );
   }
 
@@ -60,16 +82,27 @@ export class ArtistaStore {
     id: number,
     datos: ActualizarArtistaRequest
   ): Observable<ArtistaDetalle> {
+    const solicitud = ++this.solicitudActual;
     this.cargandoActual.set(true);
     this.errorActual.set('');
 
     return this.artistaService.actualizarArtista(id, datos).pipe(
-      tap(artista => this.perfilActual.set(artista)),
+      tap(artista => {
+        if (solicitud === this.solicitudActual) {
+          this.perfilActual.set(artista);
+        }
+      }),
       catchError((error: unknown) => {
-        this.establecerError(error, 'No se pudieron guardar los cambios.');
+        if (solicitud === this.solicitudActual) {
+          this.establecerError(error, 'No se pudieron guardar los cambios.');
+        }
         return throwError(() => error);
       }),
-      finalize(() => this.cargandoActual.set(false))
+      finalize(() => {
+        if (solicitud === this.solicitudActual) {
+          this.cargandoActual.set(false);
+        }
+      })
     );
   }
 
@@ -78,6 +111,7 @@ export class ArtistaStore {
   }
 
   limpiarPerfil(): void {
+    ++this.solicitudActual;
     this.perfilActual.set(null);
     this.cargandoActual.set(false);
     this.errorActual.set('');

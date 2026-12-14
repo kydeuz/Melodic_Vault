@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component, HostListener, OnInit, OnDestroy, AfterViewInit,
   ElementRef, ViewChildren, QueryList, inject, signal
 } from '@angular/core';
@@ -39,6 +39,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   private temporizadorDemo: number | null = null;
   private temporizadorFin: number | null = null;
   private audioActual: HTMLAudioElement | null = null;
+  private manejarBucleAudio: (() => void) | null = null;
 
   ngOnInit(): void {
     this.cargarArtistas();
@@ -70,7 +71,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       },
       error: err => {
         console.error('Error al cargar artistas:', err);
-        this.error.set('No se pudieron cargar los artistas. Verifica la conexión con el servidor.');
+        this.error.set('No se pudieron cargar los artistas. Verifica la conexiÃ³n con el servidor.');
         this.cargando.set(false);
       }
     });
@@ -80,7 +81,9 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     if (!this.observador || !this.tarjetas) return;
 
     this.tarjetas.forEach(tarjeta => {
-      this.observador!.observe(tarjeta.nativeElement);
+      const elemento = tarjeta.nativeElement;
+      this.observador!.unobserve(elemento);
+      this.observador!.observe(elemento);
     });
   }
 
@@ -168,12 +171,17 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       this.audioActual = audio;
 
       try {
-        audio.currentTime = Math.max(0, artista.clipInicioSeg || 0);
-        await audio.play();
+        const inicio = Math.max(0, artista.clipInicioSeg || 0);
+        audio.currentTime = inicio;
 
-        this.temporizadorFin = window.setTimeout(() => {
-          this.detenerAudio();
-        }, 10000);
+        this.manejarBucleAudio = () => {
+          if (audio.currentTime >= inicio + 15) {
+            audio.currentTime = inicio;
+          }
+        };
+
+        audio.addEventListener("timeupdate", this.manejarBucleAudio);
+        await audio.play();
       } catch (err) {
         console.error('No se pudo reproducir el clip:', err);
         this.detenerAudio();
@@ -218,15 +226,19 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
       this.temporizadorFin = window.setTimeout(() => {
         this.detenerAudio();
-      }, 10000);
+      }, 15000);
     } catch (err) {
-      console.error('No se pudo reproducir la melodÃ­a:', err);
+      console.error('No se pudo reproducir la melodÃƒÂ­a:', err);
       this.detenerAudio();
     }
   }
 
   private detenerAudio(): void {
     if (this.audioActual) {
+      if (this.manejarBucleAudio) {
+        this.audioActual.removeEventListener("timeupdate", this.manejarBucleAudio);
+        this.manejarBucleAudio = null;
+      }
       this.audioActual.pause();
       this.audioActual.currentTime = 0;
       this.audioActual = null;
@@ -292,7 +304,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       },
       error: err => {
         this.error.set(err.error?.error ||
-          'No se pudo registrar tu firma. Inténtalo nuevamente.');
+          'No se pudo registrar tu firma. IntÃ©ntalo nuevamente.');
         this.firmandoArtistaId.set(null);
       }
     });
@@ -313,5 +325,8 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     this.audioContext?.close();
   }
 }
+
+
+
 
 

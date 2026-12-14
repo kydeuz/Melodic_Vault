@@ -302,3 +302,362 @@
   .record { width: 230px; }
 }
 
+
+/* Disco luminoso mientras se reproduce el clip */
+.record.record-playing {
+  border-color: rgba(217, 165, 250, .75);
+  animation: record-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes record-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 9px rgba(199, 139, 234, .10),
+      0 0 28px rgba(174, 91, 225, .45),
+      0 0 65px rgba(174, 91, 225, .28),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+
+  50% {
+    transform: scale(1.025);
+    box-shadow:
+      0 0 0 12px rgba(199, 139, 234, .16),
+      0 0 38px rgba(190, 112, 245, .7),
+      0 0 85px rgba(174, 91, 225, .42),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.record-playing {
+    animation: none;
+    box-shadow:
+      0 0 0 10px rgba(199, 139, 234, .16),
+      0 0 45px rgba(174, 91, 225, .55),
+      0 0 75px rgba(174, 91, 225, .3);
+  }
+}
+/* AlineaciÃ³n del gÃ©nero y su botÃ³n de sonido */
+.genre-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.genre-sound-button {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid rgba(217, 165, 250, .42);
+  border-radius: 50%;
+  background: rgba(19, 13, 27, .72);
+  color: #ead4fa;
+  cursor: pointer;
+}
+
+.genre-sound-button svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.genre-sound-button.sound-active {
+  color: #fff;
+  border-color: #d9a5fa;
+  background: rgba(150, 83, 190, .36);
+  box-shadow: 0 0 10px rgba(190, 112, 245, .5);
+}
+
+/* Reflejos violetas finos en los surcos interiores */
+.record.record-playing .record-grooves {
+  border-color: rgba(217, 165, 250, .32);
+  animation: grooves-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes grooves-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 9px rgba(190, 112, 245, .055),
+      0 0 0 19px rgba(190, 112, 245, .04),
+      0 0 0 29px rgba(190, 112, 245, .025);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 9px rgba(190, 112, 245, .13),
+      0 0 0 19px rgba(190, 112, 245, .085),
+      0 0 0 29px rgba(190, 112, 245, .045);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.record-playing .record-grooves {
+    animation: none;
+    box-shadow:
+      0 0 0 9px rgba(190, 112, 245, .10),
+      0 0 0 19px rgba(190, 112, 245, .06),
+      0 0 0 29px rgba(190, 112, 245, .035);
+  }
+}
+
+/* Halo exterior mÃ¡s amplio y difuminado durante la reproducciÃ³n */
+.record.record-playing {
+  animation: record-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes record-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 9px rgba(199, 139, 234, .10),
+      0 0 30px rgba(174, 91, 225, .48),
+      0 0 65px rgba(174, 91, 225, .30),
+      0 0 105px rgba(174, 91, 225, .13),
+      0 0 145px rgba(174, 91, 225, .045),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+
+  50% {
+    transform: scale(1.025);
+    box-shadow:
+      0 0 0 12px rgba(199, 139, 234, .16),
+      0 0 40px rgba(190, 112, 245, .68),
+      0 0 85px rgba(174, 91, 225, .43),
+      0 0 125px rgba(174, 91, 225, .20),
+      0 0 165px rgba(174, 91, 225, .07),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+}
+
+/* Anillos de luz exteriores con degradaciÃ³n progresiva */
+.record.record-playing {
+  animation: record-pulse-final 2.6s ease-in-out infinite;
+}
+
+@keyframes record-pulse-final {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 2px rgba(225, 185, 255, .38),
+      0 0 0 9px rgba(199, 139, 234, .20),
+      0 0 0 19px rgba(190, 112, 245, .13),
+      0 0 0 31px rgba(174, 91, 225, .085),
+      0 0 0 45px rgba(174, 91, 225, .045),
+      0 0 35px 12px rgba(174, 91, 225, .38),
+      0 0 85px 28px rgba(174, 91, 225, .20),
+      0 0 145px 45px rgba(174, 91, 225, .09),
+      0 0 190px 60px rgba(174, 91, 225, .035),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+
+  50% {
+    transform: scale(1.025);
+    box-shadow:
+      0 0 0 3px rgba(235, 205, 255, .48),
+      0 0 0 11px rgba(199, 139, 234, .27),
+      0 0 0 23px rgba(190, 112, 245, .18),
+      0 0 0 37px rgba(174, 91, 225, .12),
+      0 0 0 53px rgba(174, 91, 225, .065),
+      0 0 45px 16px rgba(190, 112, 245, .48),
+      0 0 100px 35px rgba(174, 91, 225, .27),
+      0 0 160px 52px rgba(174, 91, 225, .12),
+      0 0 210px 68px rgba(174, 91, 225, .045),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.record-playing {
+    animation: none;
+  }
+}
+
+/* Resplandor violeta integrado con el fondo oscuro */
+.record.record-playing {
+  animation: record-pulse-natural 2.8s ease-in-out infinite;
+}
+
+@keyframes record-pulse-natural {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 2px rgba(190, 145, 220, .18),
+      0 0 0 9px rgba(155, 105, 195, .10),
+      0 0 0 19px rgba(135, 85, 180, .065),
+      0 0 0 32px rgba(120, 70, 165, .038),
+      0 0 0 48px rgba(110, 65, 150, .018),
+      0 0 35px 10px rgba(145, 80, 190, .20),
+      0 0 85px 25px rgba(125, 70, 170, .11),
+      0 0 145px 45px rgba(105, 55, 145, .045),
+      0 0 195px 60px rgba(90, 45, 125, .015),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+
+  50% {
+    transform: scale(1.018);
+    box-shadow:
+      0 0 0 2px rgba(205, 165, 230, .25),
+      0 0 0 11px rgba(165, 115, 205, .14),
+      0 0 0 23px rgba(145, 90, 190, .09),
+      0 0 0 38px rgba(125, 75, 170, .052),
+      0 0 0 55px rgba(110, 60, 150, .025),
+      0 0 42px 13px rgba(155, 90, 200, .27),
+      0 0 100px 32px rgba(130, 75, 175, .15),
+      0 0 160px 50px rgba(110, 60, 150, .065),
+      0 0 215px 68px rgba(90, 45, 125, .022),
+      0 20px 55px rgba(0, 0, 0, .4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.record-playing {
+    animation: none;
+  }
+}
+
+/* Luz interior del vinilo, coordinada con el halo exterior */
+.record.record-playing .record-grooves {
+  border-color: rgba(190, 145, 220, .20);
+  animation: grooves-pulse-natural 2.8s ease-in-out infinite;
+}
+
+@keyframes grooves-pulse-natural {
+  0%, 100% {
+    box-shadow:
+      0 0 0 5px rgba(155, 105, 195, .045),
+      0 0 0 10px rgba(135, 85, 180, .035),
+      0 0 0 16px rgba(120, 70, 165, .025),
+      0 0 12px rgba(145, 80, 190, .09),
+      inset 0 0 8px rgba(145, 80, 190, .045);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(165, 115, 205, .075),
+      0 0 0 10px rgba(145, 90, 190, .055),
+      0 0 0 16px rgba(125, 75, 170, .038),
+      0 0 17px rgba(155, 90, 200, .14),
+      inset 0 0 12px rgba(155, 90, 200, .075);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.record-playing .record-grooves {
+    animation: none;
+  }
+}
+
+/* Resplandor interior mÃ¡s visible, en violeta profundo */
+.record.record-playing .record-grooves {
+  background: radial-gradient(
+    circle,
+    rgba(115, 65, 155, .10) 0%,
+    rgba(100, 55, 140, .055) 48%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 0 5px rgba(145, 90, 185, .065),
+    0 0 0 10px rgba(125, 75, 165, .05),
+    0 0 0 16px rgba(110, 65, 150, .035),
+    0 0 15px rgba(135, 75, 175, .13),
+    inset 0 0 12px rgba(135, 75, 175, .12);
+}
+
+/* Resplandor interior mÃ¡s visible, en violeta profundo */
+.record.record-playing .record-grooves {
+  background: radial-gradient(
+    circle,
+    rgba(115, 65, 155, .10) 0%,
+    rgba(100, 55, 140, .055) 48%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 0 5px rgba(145, 90, 185, .065),
+    0 0 0 10px rgba(125, 75, 165, .05),
+    0 0 0 16px rgba(110, 65, 150, .035),
+    0 0 15px rgba(135, 75, 175, .13),
+    inset 0 0 12px rgba(135, 75, 175, .12);
+}
+
+/* Refuerzo del resplandor interior del disco */
+.record.record-playing .record-grooves {
+  background: radial-gradient(
+    circle,
+    rgba(125, 70, 175, .22) 0%,
+    rgba(110, 60, 155, .14) 48%,
+    rgba(90, 45, 130, .06) 72%,
+    transparent 85%
+  );
+  box-shadow:
+    0 0 0 5px rgba(155, 95, 195, .12),
+    0 0 0 10px rgba(135, 75, 180, .09),
+    0 0 0 16px rgba(115, 60, 155, .06),
+    0 0 22px rgba(145, 80, 190, .22),
+    inset 0 0 18px rgba(150, 85, 195, .20);
+}
+
+/* Aumento sutil del color violeta interior */
+.record.record-playing .record-grooves {
+  background: radial-gradient(
+    circle,
+    rgba(145, 80, 195, .28) 0%,
+    rgba(125, 65, 170, .19) 48%,
+    rgba(100, 50, 145, .09) 72%,
+    transparent 85%
+  );
+  box-shadow:
+    0 0 0 5px rgba(165, 105, 210, .15),
+    0 0 0 10px rgba(145, 85, 190, .12),
+    0 0 0 16px rgba(125, 65, 165, .08),
+    0 0 24px rgba(155, 90, 205, .26),
+    inset 0 0 20px rgba(165, 100, 210, .25);
+}
+
+/* Extensión del resplandor violeta hacia el interior del disco */
+.record.record-playing .record-grooves {
+  background: radial-gradient(
+    circle,
+    rgba(145, 80, 195, .28) 0%,
+    rgba(130, 70, 180, .22) 55%,
+    rgba(115, 60, 160, .14) 75%,
+    rgba(100, 50, 145, .07) 88%,
+    transparent 96%
+  );
+  box-shadow:
+    0 0 0 5px rgba(165, 105, 210, .15),
+    0 0 0 10px rgba(145, 85, 190, .12),
+    0 0 0 16px rgba(125, 65, 165, .08),
+    0 0 24px rgba(155, 90, 205, .26),
+    inset 0 0 20px rgba(165, 100, 210, .25);
+}
+
+/* Ampliación real del resplandor interior del vinilo */
+.record.record-playing .record-grooves {
+  inset: 9%;
+  background: radial-gradient(
+    circle,
+    rgba(145, 80, 195, .30) 0%,
+    rgba(130, 70, 180, .24) 55%,
+    rgba(115, 60, 160, .17) 78%,
+    rgba(100, 50, 145, .10) 92%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 0 5px rgba(165, 105, 210, .16),
+    0 0 0 10px rgba(145, 85, 190, .13),
+    0 0 0 16px rgba(125, 65, 165, .09),
+    0 0 26px rgba(155, 90, 205, .28),
+    inset 0 0 22px rgba(165, 100, 210, .27);
+}
+
