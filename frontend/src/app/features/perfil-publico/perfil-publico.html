@@ -1,14 +1,14 @@
-﻿@if (cargando) {
+﻿@if (cargando()) {
   <section class="estado">
     <div class="loader"></div>
     <p>Cargando perfil del artista...</p>
   </section>
-} @else if (error) {
+} @else if (error()) {
   <section class="estado">
-    <p class="error">{{ error }}</p>
+    <p class="error">{{ error() }}</p>
     <a routerLink="/" class="volver">Volver a descubrir</a>
   </section>
-} @else if (artista) {
+} @else if (artista(); as artistaActual) {
   <main class="perfil">
     <a routerLink="/" class="volver">
       <span>←</span> Volver a descubrir
@@ -16,13 +16,13 @@
 
     <section class="portada">
       <div class="portada-disco">
-        <div class="vinilo" [class.vinilo-sonando]="reproduciendo">
+        <div class="vinilo" [class.vinilo-sonando]="reproduciendo()">
           <div class="vinilo-centro">♫</div>
         </div>
       </div>
       <div class="identidad">
-        <span class="genero">{{ artista.genero }}</span>
-        <h1>{{ artista.nombre }}</h1>
+        <span class="genero">{{ artistaActual.genero }}</span>
+        <h1>{{ artistaActual.nombre }}</h1>
         <p class="subtitulo">Artista de Melodic Vault</p>
       </div>
     </section>
@@ -33,13 +33,13 @@
           <span class="etiqueta">LA COMUNIDAD</span>
           <h2>Camino a desbloquear su canal</h2>
         </div>
-        <span class="contador">{{ artista.firmas }} / {{ artista.meta }}</span>
+        <span class="contador">{{ artistaActual.firmas }} / {{ artistaActual.meta }}</span>
       </div>
       <div class="barra">
         <div class="barra-progreso" [style.width.%]="porcentajeFirmas()"></div>
       </div>
       <p class="descripcion">
-        @if (artista.canalHabilitado) {
+        @if (artistaActual.canalHabilitado) {
           ¡Su canal ya está desbloqueado!
         } @else {
           Cada firma acerca al artista a desbloquear su canal.
@@ -49,7 +49,7 @@
 
     <section class="seccion musica">
       <span class="etiqueta">ESCUCHA SU MÚSICA</span>
-      <h2>{{ artista.clipTitulo || 'Su clip musical' }}</h2>
+      <h2>{{ artistaActual.clipTitulo || 'Su clip musical' }}</h2>
 
       <audio
         #clipAudio
@@ -63,21 +63,21 @@
         <button class="boton-reproducir"
           type="button"
           (click)="reproducirClip(clipAudio)"
-          [attr.aria-label]="reproduciendo ? 'Pausar clip' : 'Reproducir clip'">
-          {{ reproduciendo ? 'Ⅱ' : '▶' }}
+          [attr.aria-label]="reproduciendo() ? 'Pausar clip' : 'Reproducir clip'">
+          {{ reproduciendo() ? 'Ⅱ' : '▶' }}
         </button>
 
         <div class="reproductor-info">
-          <strong>{{ artista.clipTitulo || artista.nombre }}</strong>
+          <strong>{{ artistaActual.clipTitulo || artistaActual.nombre }}</strong>
           <span>
-            @if (artista.clipUrl) {
-              {{ reproduciendo ? 'Reproduciendo clip del artista...' : 'Escucha un adelanto de 10 segundos' }}
+            @if (artistaActual.clipUrl) {
+              {{ reproduciendo() ? 'Reproduciendo clip del artista...' : 'Escucha un adelanto de 10 segundos' }}
             } @else {
-              {{ reproduciendo ? 'Reproduciendo melodía de ejemplo...' : 'Melodía instrumental de ejemplo · 10 segundos' }}
+              {{ reproduciendo() ? 'Reproduciendo melodía de ejemplo...' : 'Melodía instrumental de ejemplo · 10 segundos' }}
             }
           </span>
           <div class="barra-audio">
-            <div class="progreso-audio" [style.width.%]="progresoClip"></div>
+            <div class="progreso-audio" [style.width.%]="progresoClip()"></div>
           </div>
         </div>
         <span class="duracion-audio">10 s</span>
@@ -87,9 +87,9 @@
     <section class="seccion">
       <span class="etiqueta">EN VIVO</span>
       <h2>Próximas presentaciones</h2>
-      @if (artista.salas.length > 0) {
+      @if (artistaActual.salas.length > 0) {
         <div class="lista">
-          @for (sala of artista.salas; track sala.id) {
+          @for (sala of artistaActual.salas; track sala.id) {
             <article class="item">
               <div class="item-icono">♫</div>
               <div class="item-info">
@@ -109,18 +109,18 @@
     <section class="seccion canal">
       <span class="etiqueta">CANAL MELODIC VAULT</span>
       <h2>Canal del artista</h2>
-      @if (artista.canalHabilitado) {
+      @if (artistaActual.canalHabilitado) {
         <p class="descripcion">¡Su canal está abierto! El artista ya puede organizar encuentros LIVE con sus firmantes.</p>
       } @else {
-        <p class="descripcion">Faltan {{ artista.meta - artista.firmas }} firmas para desbloquear su canal.</p>
+        <p class="descripcion">Faltan {{ artistaActual.meta - artistaActual.firmas }} firmas para desbloquear su canal.</p>
       }
     </section>
 
-    @if (artista.albumes.length > 0) {
+    @if (artistaActual.albumes.length > 0) {
       <section class="seccion">
         <span class="etiqueta">SU MÚSICA</span>
         <h2>Discografía</h2>
-        @for (album of artista.albumes; track album.id) {
+        @for (album of artistaActual.albumes; track album.id) {
           <article class="album">
             <div class="album-portada">♫</div>
             <div class="album-contenido">
@@ -139,22 +139,22 @@
       </section>
     }
 
-    @if (artista.spotifyUrl || artista.youtubeUrl || artista.instagramUrl || artista.tiktokUrl) {
+    @if (artistaActual.spotifyUrl || artistaActual.youtubeUrl || artistaActual.instagramUrl || artistaActual.tiktokUrl) {
       <section class="seccion redes">
         <span class="etiqueta">ENCUÉNTRALO TAMBIÉN EN</span>
         <h2>Sus redes</h2>
         <div class="redes-enlaces">
-          @if (artista.spotifyUrl) {
-            <a [href]="artista.spotifyUrl" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
+          @if (artistaActual.spotifyUrl) {
+            <a [href]="artistaActual.spotifyUrl" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
           }
-          @if (artista.youtubeUrl) {
-            <a [href]="artista.youtubeUrl" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+          @if (artistaActual.youtubeUrl) {
+            <a [href]="artistaActual.youtubeUrl" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
           }
-          @if (artista.instagramUrl) {
-            <a [href]="artista.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+          @if (artistaActual.instagramUrl) {
+            <a [href]="artistaActual.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
           }
-          @if (artista.tiktokUrl) {
-            <a [href]="artista.tiktokUrl" target="_blank" rel="noopener noreferrer">TikTok ↗</a>
+          @if (artistaActual.tiktokUrl) {
+            <a [href]="artistaActual.tiktokUrl" target="_blank" rel="noopener noreferrer">TikTok ↗</a>
           }
         </div>
       </section>
@@ -162,4 +162,8 @@
   </main>
 }
 
-<p style="color:#c78bea;text-align:center;padding:12px">{{ diagnostico }}</p>
+<p style="color:#c78bea;text-align:center;padding:12px">{{ diagnostico() }}</p>
+
+
+
+

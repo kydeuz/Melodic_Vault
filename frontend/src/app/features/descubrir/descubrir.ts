@@ -1,6 +1,6 @@
-import {
+﻿import {
   Component, HostListener, OnInit, OnDestroy, AfterViewInit,
-  ElementRef, ViewChildren, QueryList, inject
+  ElementRef, ViewChildren, QueryList, inject, signal
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -22,15 +22,15 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChildren('artistCard') tarjetas!: QueryList<ElementRef<HTMLElement>>;
 
-  artistas: Artista[] = [];
-  paginaActual = 0;
-  totalPaginas = 0;
-  cargando = false;
-  error = '';
-  firmandoArtistaId: number | null = null;
+  artistas = signal<Artista[]>([]);
+  paginaActual = signal(0);
+  totalPaginas = signal(0);
+  cargando = signal(false);
+  error = signal('');
+  firmandoArtistaId = signal<number | null>(null);
 
-  sonidoActivado = false;
-  artistaSonando: number | null = null;
+  sonidoActivado = signal(false);
+  artistaSonando = signal<number | null>(null);
 
   private observador?: IntersectionObserver;
   private temporizadores = new Map<HTMLElement, number>();
@@ -55,23 +55,23 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   cargarArtistas(): void {
-    if (this.cargando) return;
-    if (this.totalPaginas > 0 && this.paginaActual >= this.totalPaginas) return;
+    if (this.cargando()) return;
+    if (this.totalPaginas() > 0 && this.paginaActual() >= this.totalPaginas()) return;
 
-    this.cargando = true;
-    this.error = '';
+    this.cargando.set(true);
+    this.error.set('');
 
-    this.artistaService.obtenerArtistas(this.paginaActual, 10).subscribe({
+    this.artistaService.obtenerArtistas(this.paginaActual(), 10).subscribe({
       next: respuesta => {
-        this.artistas = [...this.artistas, ...respuesta.content];
-        this.paginaActual = respuesta.number + 1;
-        this.totalPaginas = respuesta.totalPages;
-        this.cargando = false;
+        this.artistas.update(lista => [...lista, ...respuesta.content]);
+        this.paginaActual.set(respuesta.number + 1);
+        this.totalPaginas.set(respuesta.totalPages);
+        this.cargando.set(false);
       },
       error: err => {
         console.error('Error al cargar artistas:', err);
-        this.error = 'No se pudieron cargar los artistas. Verifica la conexión con el servidor.';
-        this.cargando = false;
+        this.error.set('No se pudieron cargar los artistas. Verifica la conexión con el servidor.');
+        this.cargando.set(false);
       }
     });
   }
@@ -92,12 +92,12 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       const cumpleCondicion =
         entrada.isIntersecting && entrada.intersectionRatio >= 0.7;
 
-      if (cumpleCondicion && this.sonidoActivado) {
-        if (!this.temporizadores.has(tarjeta) && this.artistaSonando !== id) {
+      if (cumpleCondicion && this.sonidoActivado()) {
+        if (!this.temporizadores.has(tarjeta) && this.artistaSonando() !== id) {
           const temporizador = window.setTimeout(() => {
             this.temporizadores.delete(tarjeta);
 
-            if (this.sonidoActivado && tarjeta.isConnected) {
+            if (this.sonidoActivado() && tarjeta.isConnected) {
               this.reproducirArtista(id, tarjeta);
             }
           }, 700);
@@ -107,7 +107,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       } else {
         this.cancelarTemporizador(tarjeta);
 
-        if (this.artistaSonando === id) {
+        if (this.artistaSonando() === id) {
           this.detenerAudio();
         }
       }
@@ -124,9 +124,9 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async activarSonido(): Promise<void> {
-    this.sonidoActivado = !this.sonidoActivado;
+    this.sonidoActivado.update(valor => !valor);
 
-    if (!this.sonidoActivado) {
+    if (!this.sonidoActivado()) {
       this.detenerAudio();
       this.temporizadores.forEach(t => window.clearTimeout(t));
       this.temporizadores.clear();
@@ -139,7 +139,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       this.observarTarjetas();
     } catch (err) {
       console.error('No se pudo activar el sonido:', err);
-      this.sonidoActivado = false;
+      this.sonidoActivado.set(false);
     }
   }
 
@@ -154,13 +154,13 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private async reproducirArtista(id: number, tarjeta: HTMLElement): Promise<void> {
-    if (!this.sonidoActivado) return;
+    if (!this.sonidoActivado()) return;
 
-    const artista = this.artistas.find(a => a.id === id);
+    const artista = this.artistas().find(a => a.id === id);
     if (!artista) return;
 
     this.detenerAudio();
-    this.artistaSonando = id;
+    this.artistaSonando.set(id);
 
     const audio = tarjeta.querySelector('audio') as HTMLAudioElement | null;
 
@@ -193,7 +193,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       let indice = 0;
 
       const tocarNota = () => {
-        if (!this.audioContext || !this.sonidoActivado) return;
+        if (!this.audioContext || !this.sonidoActivado()) return;
 
         const oscilador = this.audioContext.createOscillator();
         const volumen = this.audioContext.createGain();
@@ -220,7 +220,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
         this.detenerAudio();
       }, 10000);
     } catch (err) {
-      console.error('No se pudo reproducir la melodía:', err);
+      console.error('No se pudo reproducir la melodÃ­a:', err);
       this.detenerAudio();
     }
   }
@@ -247,7 +247,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     });
     this.osciladores = [];
 
-    this.artistaSonando = null;
+    this.artistaSonando.set(null);
   }
 
   @HostListener('window:scroll')
@@ -256,7 +256,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       window.innerHeight + window.scrollY >=
       document.documentElement.scrollHeight - 300;
 
-    if (cercaDelFinal && !this.cargando) {
+    if (cercaDelFinal && !this.cargando()) {
       this.cargarArtistas();
     }
   }
@@ -268,10 +268,10 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.firmandoArtistaId !== null) return;
+    if (this.firmandoArtistaId() !== null) return;
 
-    this.firmandoArtistaId = artista.id;
-    this.error = '';
+    this.firmandoArtistaId.set(artista.id);
+    this.error.set('');
 
     this.artistaService.firmar(artista.id).subscribe({
       next: respuesta => {
@@ -279,12 +279,12 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
         artista.firmas = respuesta.total;
         artista.meta = respuesta.meta;
         artista.canalHabilitado = respuesta.canalHabilitado;
-        this.firmandoArtistaId = null;
+        this.firmandoArtistaId.set(null);
       },
       error: err => {
-        this.error = err.error?.error ||
-          'No se pudo registrar tu firma. Inténtalo nuevamente.';
-        this.firmandoArtistaId = null;
+        this.error.set(err.error?.error ||
+          'No se pudo registrar tu firma. Inténtalo nuevamente.');
+        this.firmandoArtistaId.set(null);
       }
     });
   }
@@ -304,3 +304,5 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     this.audioContext?.close();
   }
 }
+
+

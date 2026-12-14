@@ -1,10 +1,16 @@
-import { Component } from '@angular/core';
+﻿import { Component, computed, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ArtistaService } from '../../core/services/artista.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
+
 import { AuthService } from '../../core/services/auth';
+import { ArtistaService, CrearArtistaRequest, ActualizarArtistaRequest } from '../../core/services/artista.service';
+import { GeneroService } from '../../core/services/genero.service';
+import { Genero } from '../../core/models/genero.model';
+import { ArtistaStore } from '../../core/stores/artista.store';
+import { AlbumService, AlbumRequest } from '../../core/services/album.service';
+import { CancionService, CancionRequest } from '../../core/services/cancion.service';
 
 @Component({
   selector: 'app-mi-perfil',
@@ -13,13 +19,13 @@ import { AuthService } from '../../core/services/auth';
   templateUrl: './mi-perfil.html',
   styleUrl: './mi-perfil.scss'
 })
-export class MiPerfil {
-  modo: 'login' | 'registro' = 'login';
+export class MiPerfil implements OnInit {
+  modo = signal<'login' | 'registro'>('login');
 
-  email = '';
-  password = '';
-  mostrarPassword = false;
-  ciudad = '';
+  email = signal('');
+  password = signal('');
+  mostrarPassword = signal(false);
+  ciudad = signal('');
 
   ciudades = [
     'Lima',
@@ -31,74 +37,135 @@ export class MiPerfil {
     'Chiclayo'
   ];
 
-  cargando = false;
-  error = '';
-  mensaje = '';
+  cargando = signal(false);
+  error = signal('');
+  mensaje = signal('');
+
+  // Estado del modal de creación de artista
+  modalCrearArtista = signal(false);
+  nombreArtistico = signal('');
+  generoSeleccionado = signal<number | null>(null);
+
+  generos = signal<Genero[]>([]);
+
+  // Estado y campos para editar el perfil de artista
+  modoEdicionArtista = signal(false);
+  nombreEdicion = signal('');
+  generoEdicion = signal<number | null>(null);
+  spotifyEdicion = signal('');
+  youtubeEdicion = signal('');
+  instagramEdicion = signal('');
+  tiktokEdicion = signal('');
+  cargandoGeneros = signal(false);
+  errorGeneros = signal('');
+
+  // Estado de gestión de discografía
+  mostrarFormularioAlbum = signal(false);
+  albumEnEdicion = signal<number | null>(null);
+  tituloAlbum = signal('');
+  anioAlbum = signal<number | null>(null);
+
+  mostrarFormularioCancion = signal(false);
+  cancionEnEdicion = signal<number | null>(null);
+  albumSeleccionado = signal<number | null>(null);
+  tituloCancion = signal('');
+  numeroPista = signal<number | null>(null);
+
+  cargandoDiscografia = signal(false);
+  errorDiscografia = signal('');
+  mensajeDiscografia = signal('');
+
+  // Estado de subida del clip musical
+  archivoClip = signal<File | null>(null);
+  cargandoClip = signal(false);
+  errorClip = signal('');
+  mensajeClip = signal('');
+
+  // Enlace generado automáticamente a partir del nombre artístico
+  slugPreview = computed(() => this.generarSlug(this.nombreArtistico()));
 
   constructor(
     public auth: AuthService,
     private router: Router,
-    private artistaService: ArtistaService
+    private artistaService: ArtistaService,
+    private generoService: GeneroService,
+    public artistaStore: ArtistaStore,
+    private albumService: AlbumService,
+    private cancionService: CancionService
   ) {}
 
+  ngOnInit(): void {
+    const artistaId = this.auth.obtenerUsuario()?.artistaId;
+
+    if (artistaId !== null && artistaId !== undefined) {
+      this.artistaStore.cargarPerfil(artistaId).subscribe({
+        error: () => {
+          // El error se conserva en ArtistaStore.
+        }
+      });
+    }
+  }
+  firmasRestantes(meta: number | null, firmas: number | null): number {
+    return Math.max(0, (meta ?? 50) - (firmas ?? 0));
+  }
   alternarPassword(): void {
-    this.mostrarPassword = !this.mostrarPassword;
+    this.mostrarPassword.update(valor => !valor);
   }
 
   cambiarModo(modo: 'login' | 'registro'): void {
-    this.modo = modo;
-    this.error = '';
-    this.mensaje = '';
+    this.modo.set(modo);
+    this.error.set('');
+    this.mensaje.set('');
   }
 
   ingresar(): void {
-    this.error = '';
-    this.mensaje = '';
+    this.error.set('');
+    this.mensaje.set('');
 
-    if (!this.email.trim() || !this.password) {
-      this.error = 'Completa tu correo y contraseña.';
+    if (!this.email().trim() || !this.password()) {
+      this.error.set('Completa tu correo y contraseña.');
       return;
     }
 
-    this.cargando = true;
+    this.cargando.set(true);
 
     this.auth.login({
-      email: this.email.trim(),
-      password: this.password
+      email: this.email().trim(),
+      password: this.password()
     }).pipe(
-      finalize(() => this.cargando = false)
+      finalize(() => this.cargando.set(false))
     ).subscribe({
       next: () => {
-        this.mensaje = '¡Bienvenido a Melodic Vault!';
+        this.mensaje.set('¡Bienvenido a Melodic Vault!');
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error = err.error?.mensaje || err.error?.message ||
-          'No se pudo iniciar sesión. Verifica tus datos.';
+        this.error.set(err.error?.mensaje || err.error?.message ||
+          'No se pudo iniciar sesión. Verifica tus datos.');
       }
     });
   }
 
   registrar(): void {
-    this.error = '';
-    this.mensaje = '';
+    this.error.set('');
+    this.mensaje.set('');
 
-    if (!this.email.trim() || !this.password || !this.ciudad) {
-      this.error = 'Completa todos los campos.';
+    if (!this.email().trim() || !this.password() || !this.ciudad()) {
+      this.error.set('Completa todos los campos.');
       return;
     }
 
-    if (this.password.length < 6 || this.password.length > 72) {
-      this.error = 'La contraseña debe tener entre 6 y 72 caracteres.';
+    if (this.password().length < 6 || this.password().length > 72) {
+      this.error.set('La contraseña debe tener entre 6 y 72 caracteres.');
       return;
     }
 
-    this.cargando = true;
+    this.cargando.set(true);
 
     const datos = {
-      email: this.email.trim(),
-      password: this.password,
-      ciudad: this.ciudad
+      email: this.email().trim(),
+      password: this.password(),
+      ciudad: this.ciudad()
     };
 
     this.auth.registrar(datos).pipe(
@@ -106,19 +173,443 @@ export class MiPerfil {
         email: datos.email,
         password: datos.password
       })),
-      finalize(() => this.cargando = false)
+      finalize(() => this.cargando.set(false))
     ).subscribe({
       next: () => {
-        this.mensaje = '¡Tu cuenta fue creada correctamente!';
+        this.mensaje.set('¡Tu cuenta fue creada correctamente!');
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error = err.error?.mensaje || err.error?.message ||
-          'No se pudo completar el registro. Comprueba si la cuenta ya existe.';
+        this.error.set(err.error?.mensaje || err.error?.message ||
+          'No se pudo completar el registro. Comprueba si la cuenta ya existe.');
       }
     });
   }
 
+  abrirModalCrearArtista(): void {
+    this.modalCrearArtista.set(true);
+    this.nombreArtistico.set('');
+    this.generoSeleccionado.set(null);
+    this.errorGeneros.set('');
+    this.artistaStore.limpiarError();
+
+    if (this.generos().length > 0) return;
+
+    this.cargandoGeneros.set(true);
+
+    this.generoService.obtenerGeneros().pipe(
+      finalize(() => this.cargandoGeneros.set(false))
+    ).subscribe({
+      next: generos => this.generos.set(generos),
+      error: () => {
+        this.errorGeneros.set('No se pudieron cargar los géneros musicales.');
+      }
+    });
+  }
+
+  cerrarModalCrearArtista(): void {
+    if (this.artistaStore.cargando()) return;
+
+    this.modalCrearArtista.set(false);
+    this.artistaStore.limpiarError();
+  }
+
+  abrirEdicionArtista(): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista) return;
+
+    this.nombreEdicion.set(artista.nombre);
+    this.generoEdicion.set(artista.generoId);
+    this.spotifyEdicion.set(artista.spotifyUrl ?? '');
+    this.youtubeEdicion.set(artista.youtubeUrl ?? '');
+    this.instagramEdicion.set(artista.instagramUrl ?? '');
+    this.tiktokEdicion.set(artista.tiktokUrl ?? '');
+
+    this.artistaStore.limpiarError();
+    this.modoEdicionArtista.set(true);
+
+    if (this.generos().length > 0) return;
+
+    this.cargandoGeneros.set(true);
+
+    this.generoService.obtenerGeneros().pipe(
+      finalize(() => this.cargandoGeneros.set(false))
+    ).subscribe({
+      next: generos => this.generos.set(generos),
+      error: () => {
+        this.errorGeneros.set('No se pudieron cargar los géneros musicales.');
+      }
+    });
+  }
+
+  cancelarEdicionArtista(): void {
+    if (this.artistaStore.cargando()) return;
+
+    this.modoEdicionArtista.set(false);
+    this.artistaStore.limpiarError();
+    this.errorGeneros.set('');
+  }
+
+  guardarEdicionArtista(): void {
+    const artista = this.artistaStore.perfil();
+    const nombre = this.nombreEdicion().trim();
+    const generoId = this.generoEdicion();
+
+    if (!artista || !nombre || nombre.length > 80 || generoId === null) {
+      return;
+    }
+
+    const datos: ActualizarArtistaRequest = {
+      nombre,
+      generoId,
+      clipInicioSeg: artista.clipInicioSeg,
+      version: artista.version,
+      spotifyUrl: this.spotifyEdicion().trim() || undefined,
+      youtubeUrl: this.youtubeEdicion().trim() || undefined,
+      instagramUrl: this.instagramEdicion().trim() || undefined,
+      tiktokUrl: this.tiktokEdicion().trim() || undefined
+    };
+
+    this.artistaStore.guardarCambios(artista.id, datos).subscribe({
+      next: () => {
+        this.modoEdicionArtista.set(false);
+        this.mensaje.set('Los datos de tu perfil fueron actualizados.');
+      },
+      error: () => {
+        // El error se conserva en ArtistaStore.
+      }
+    });
+  }
+
+  urlClip(): string | null {
+    const ruta = this.artistaStore.perfil()?.clipUrl;
+
+    if (!ruta) return null;
+    if (/^https?:\/\//i.test(ruta)) return ruta;
+
+    return `http://localhost:8080${ruta.startsWith('/') ? '' : '/'}${ruta}`;
+  }
+
+  seleccionarClip(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0] ?? null;
+
+    this.errorClip.set('');
+    this.mensajeClip.set('');
+    this.archivoClip.set(null);
+
+    if (!archivo) return;
+
+    const extension = archivo.name.split('.').pop()?.toLowerCase();
+    const formatosPermitidos = ['mp3', 'm4a', 'wav'];
+
+    if (!extension || !formatosPermitidos.includes(extension)) {
+      this.errorClip.set('Selecciona un archivo MP3, M4A o WAV.');
+      input.value = '';
+      return;
+    }
+
+    const tamanoMaximo = 15 * 1024 * 1024;
+
+    if (archivo.size > tamanoMaximo) {
+      this.errorClip.set('El archivo no debe superar los 15 MB.');
+      input.value = '';
+      return;
+    }
+
+    this.archivoClip.set(archivo);
+  }
+
+  subirClip(): void {
+    const artista = this.artistaStore.perfil();
+    const archivo = this.archivoClip();
+
+    if (!artista || !archivo || this.cargandoClip()) return;
+
+    this.cargandoClip.set(true);
+    this.errorClip.set('');
+    this.mensajeClip.set('');
+
+    this.artistaService.subirClip(artista.id, archivo).pipe(
+      finalize(() => this.cargandoClip.set(false))
+    ).subscribe({
+      next: () => {
+        this.archivoClip.set(null);
+        this.mensajeClip.set('¡Tu clip musical se subió correctamente!');
+
+        this.artistaStore.cargarPerfil(artista.id).subscribe({
+          error: () => {
+            this.errorClip.set(
+              'El clip se subió, pero no se pudo actualizar el perfil.'
+            );
+          }
+        });
+      },
+      error: err => {
+        this.errorClip.set(
+          err.error?.message ||
+          err.error?.mensaje ||
+          'No se pudo subir el clip musical.'
+        );
+      }
+    });
+  }
+
+  private generarSlug(nombre: string): string {
+    return nombre
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30)
+      .replace(/-+$/g, '');
+  }
+
+  crearPerfilArtista(): void {
+    const nombre = this.nombreArtistico().trim();
+    const slug = this.slugPreview();
+    const generoId = this.generoSeleccionado();
+
+    this.artistaStore.limpiarError();
+
+    if (!nombre) {
+      this.artistaStore.limpiarError();
+      return;
+    }
+
+    if (nombre.length > 80) {
+      return;
+    }
+
+    if (!/^(?=.*[a-z])[a-z0-9-]{3,30}$/.test(slug)) {
+      return;
+    }
+
+    if (generoId === null) return;
+
+    const datos: CrearArtistaRequest = {
+      nombre,
+      slug,
+      generoId
+    };
+
+    this.artistaStore.crearPerfil(datos).subscribe({
+      next: () => {
+        this.modalCrearArtista.set(false);
+        this.nombreArtistico.set('');
+        this.generoSeleccionado.set(null);
+        this.mensaje.set('¡Tu perfil de artista fue creado correctamente!');
+      },
+      error: () => {
+        // El mensaje del error se conserva en ArtistaStore.
+      }
+    });
+  }
+
+  abrirFormularioAlbum(): void {
+    this.albumEnEdicion.set(null);
+    this.tituloAlbum.set('');
+    this.anioAlbum.set(new Date().getFullYear());
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+    this.mostrarFormularioAlbum.set(true);
+  }
+
+  editarAlbum(id: number): void {
+    const artista = this.artistaStore.perfil();
+    const album = artista?.albumes.find(item => item.id === id);
+
+    if (!album) return;
+
+    this.albumEnEdicion.set(album.id);
+    this.tituloAlbum.set(album.titulo);
+    this.anioAlbum.set(album.anio);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+    this.mostrarFormularioAlbum.set(true);
+  }
+
+  guardarAlbum(): void {
+    const artista = this.artistaStore.perfil();
+    const titulo = this.tituloAlbum().trim();
+    const anio = this.anioAlbum();
+
+    if (!artista || !titulo || !anio || anio < 1900 || anio > 2100) {
+      this.errorDiscografia.set('Ingresa un título y un año válido.');
+      return;
+    }
+
+    const datos: AlbumRequest = {
+      artistaId: artista.id,
+      titulo,
+      anio
+    };
+
+    this.cargandoDiscografia.set(true);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+
+    const peticion = this.albumEnEdicion() !== null
+      ? this.albumService.actualizarAlbum(this.albumEnEdicion()!, datos)
+      : this.albumService.crearAlbum(datos);
+
+    peticion.pipe(
+      finalize(() => this.cargandoDiscografia.set(false))
+    ).subscribe({
+      next: () => {
+        this.mostrarFormularioAlbum.set(false);
+        this.mensajeDiscografia.set('Álbum guardado correctamente.');
+        this.artistaStore.cargarPerfil(artista.id).subscribe({
+          error: () => this.errorDiscografia.set('El álbum se guardó, pero no se pudo actualizar la lista.')
+        });
+      },
+      error: err => {
+        this.errorDiscografia.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo guardar el álbum.'
+        );
+      }
+    });
+  }
+
+  eliminarAlbum(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || !confirm('¿Eliminar este álbum y todas sus canciones?')) return;
+
+    this.cargandoDiscografia.set(true);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+
+    this.albumService.eliminarAlbum(id).pipe(
+      finalize(() => this.cargandoDiscografia.set(false))
+    ).subscribe({
+      next: () => {
+        this.mensajeDiscografia.set('Álbum eliminado correctamente.');
+        this.artistaStore.cargarPerfil(artista.id).subscribe();
+      },
+      error: err => {
+        this.errorDiscografia.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo eliminar el álbum.'
+        );
+      }
+    });
+  }
+
+  cancelarFormularioAlbum(): void {
+    this.mostrarFormularioAlbum.set(false);
+    this.albumEnEdicion.set(null);
+    this.errorDiscografia.set('');
+  }
+  abrirFormularioCancion(albumId: number): void {
+    this.cancionEnEdicion.set(null);
+    this.albumSeleccionado.set(albumId);
+    this.tituloCancion.set('');
+    this.numeroPista.set(null);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+    this.mostrarFormularioCancion.set(true);
+  }
+
+  editarCancion(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista) return;
+
+    for (const album of artista.albumes) {
+      const cancion = album.canciones.find(item => item.id === id);
+
+      if (cancion) {
+        this.cancionEnEdicion.set(cancion.id);
+        this.albumSeleccionado.set(album.id);
+        this.tituloCancion.set(cancion.titulo);
+        this.numeroPista.set(cancion.numeroPista);
+        this.errorDiscografia.set('');
+        this.mensajeDiscografia.set('');
+        this.mostrarFormularioCancion.set(true);
+        return;
+      }
+    }
+  }
+
+  guardarCancion(): void {
+    const albumId = this.albumSeleccionado();
+    const titulo = this.tituloCancion().trim();
+    const numero = this.numeroPista();
+
+    if (!albumId || !titulo || !numero || numero < 1) {
+      this.errorDiscografia.set('Ingresa un título y un número de pista válido.');
+      return;
+    }
+
+    const datos: CancionRequest = {
+      albumId,
+      titulo,
+      numeroPista: numero
+    };
+
+    this.cargandoDiscografia.set(true);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+
+    const peticion = this.cancionEnEdicion() !== null
+      ? this.cancionService.actualizarCancion(this.cancionEnEdicion()!, datos)
+      : this.cancionService.crearCancion(datos);
+
+    peticion.pipe(
+      finalize(() => this.cargandoDiscografia.set(false))
+    ).subscribe({
+      next: () => {
+        const artistaId = this.artistaStore.perfil()?.id;
+
+        this.mostrarFormularioCancion.set(false);
+        this.mensajeDiscografia.set('Canción guardada correctamente.');
+
+        if (artistaId) {
+          this.artistaStore.cargarPerfil(artistaId).subscribe({
+            error: () => this.errorDiscografia.set('La canción se guardó, pero no se pudo actualizar la lista.')
+          });
+        }
+      },
+      error: err => {
+        this.errorDiscografia.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo guardar la canción.'
+        );
+      }
+    });
+  }
+
+  eliminarCancion(id: number): void {
+    const artistaId = this.artistaStore.perfil()?.id;
+
+    if (!artistaId || !confirm('¿Eliminar esta canción?')) return;
+
+    this.cargandoDiscografia.set(true);
+    this.errorDiscografia.set('');
+    this.mensajeDiscografia.set('');
+
+    this.cancionService.eliminarCancion(id).pipe(
+      finalize(() => this.cargandoDiscografia.set(false))
+    ).subscribe({
+      next: () => {
+        this.mensajeDiscografia.set('Canción eliminada correctamente.');
+        this.artistaStore.cargarPerfil(artistaId).subscribe();
+      },
+      error: err => {
+        this.errorDiscografia.set(
+          err.error?.message || err.error?.mensaje || 'No se pudo eliminar la canción.'
+        );
+      }
+    });
+  }
+
+  cancelarFormularioCancion(): void {
+    this.mostrarFormularioCancion.set(false);
+    this.cancionEnEdicion.set(null);
+    this.errorDiscografia.set('');
+  }
   private procesarFirmaPendiente(): void {
     const clave = 'melodic_vault_firma_pendiente';
     const idGuardado = localStorage.getItem(clave);
@@ -129,36 +620,46 @@ export class MiPerfil {
 
     if (!Number.isInteger(artistaId) || artistaId <= 0) {
       localStorage.removeItem(clave);
-      this.error = 'La firma pendiente no es válida.';
+      this.error.set('La firma pendiente no es válida.');
       return;
     }
 
-    this.cargando = true;
-    this.error = '';
+    this.cargando.set(true);
+    this.error.set('');
 
     this.artistaService.firmar(artistaId).pipe(
-      finalize(() => this.cargando = false)
+      finalize(() => this.cargando.set(false))
     ).subscribe({
       next: respuesta => {
         localStorage.removeItem(clave);
-        this.mensaje = `¡Ya eres el firmante #${respuesta.numero}!`;
+        this.mensaje.set(`¡Ya eres el firmante #${respuesta.numero}!`);
         this.router.navigate(['/']);
       },
       error: err => {
-        this.error = err.error?.error ||
-          'No se pudo completar la firma. Puedes intentarlo desde Descubrir.';
+        this.error.set(err.error?.error ||
+          'No se pudo completar la firma. Puedes intentarlo desde Descubrir.');
       }
     });
   }
 
   cerrarSesion(): void {
     this.auth.cerrarSesion();
-    this.email = '';
-    this.password = '';
-    this.ciudad = '';
-    this.mensaje = '';
-    this.error = '';
-    this.modo = 'login';
+    this.modalCrearArtista.set(false);
+    this.email.set('');
+    this.password.set('');
+    this.ciudad.set('');
+    this.mensaje.set('');
+    this.error.set('');
+    this.modo.set('login');
   }
 }
+
+
+
+
+
+
+
+
+
 
