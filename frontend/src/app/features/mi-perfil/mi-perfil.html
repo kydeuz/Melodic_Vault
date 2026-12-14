@@ -1,13 +1,13 @@
-﻿<section class="perfil-container">
+<section class="perfil-container">
   <div class="perfil-card">
 
     <ng-container *ngIf="!auth.estaAutenticado(); else sesionActiva">
 
       <div class="encabezado">
         <span class="marca">MELODIC<span>VAULT</span></span>
-        <h1>{{ modo === 'login' ? 'Bienvenido de vuelta' : 'Únete a Melodic Vault' }}</h1>
+        <h1>{{ modo() === 'login' ? 'Bienvenido de vuelta' : 'Únete a Melodic Vault' }}</h1>
         <p>
-          {{ modo === 'login'
+          {{ modo() === 'login'
             ? 'Ingresa a tu espacio musical.'
             : 'Crea tu cuenta y descubre nuevos artistas.' }}
         </p>
@@ -16,27 +16,28 @@
       <div class="selector">
         <button
           type="button"
-          [class.activo]="modo === 'login'"
+          [class.activo]="modo() === 'login'"
           (click)="cambiarModo('login')">
           Iniciar sesión
         </button>
 
         <button
           type="button"
-          [class.activo]="modo === 'registro'"
+          [class.activo]="modo() === 'registro'"
           (click)="cambiarModo('registro')">
           Crear cuenta
         </button>
       </div>
 
-      <form (ngSubmit)="modo === 'login' ? ingresar() : registrar()">
+      <form (ngSubmit)="modo() === 'login' ? ingresar() : registrar()">
 
         <label for="email">Correo electrónico</label>
         <input
           id="email"
           type="email"
           name="email"
-          [(ngModel)]="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
           placeholder="correo@ejemplo.com"
           autocomplete="email"
           required>
@@ -45,35 +46,37 @@
         <div class="password-wrapper">
           <input
             id="password"
-            [type]="mostrarPassword ? 'text' : 'password'"
+            [type]="mostrarPassword() ? 'text' : 'password'"
             name="password"
-            [(ngModel)]="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
             placeholder="Mínimo 6 caracteres"
-            [attr.autocomplete]="modo === 'login' ? 'current-password' : 'new-password'"
+            [attr.autocomplete]="modo() === 'login' ? 'current-password' : 'new-password'"
             required>
 
           <button
             type="button"
             class="ojo-password"
             (click)="alternarPassword()"
-            [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-            <svg *ngIf="!mostrarPassword" viewBox="0 0 24 24" aria-hidden="true">
+            [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <svg *ngIf="!mostrarPassword()" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
-            <svg *ngIf="mostrarPassword" viewBox="0 0 24 24" aria-hidden="true">
+            <svg *ngIf="mostrarPassword()" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
               <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>
             </svg>
           </button>
         </div>
 
-        <ng-container *ngIf="modo === 'registro'">
+        <ng-container *ngIf="modo() === 'registro'">
           <label for="ciudad">Ciudad</label>
           <select
             id="ciudad"
             name="ciudad"
-            [(ngModel)]="ciudad"
+            [ngModel]="ciudad()"
+            (ngModelChange)="ciudad.set($event)"
             required>
             <option value="" disabled>Selecciona tu ciudad</option>
             <option *ngFor="let item of ciudades" [value]="item">
@@ -82,17 +85,17 @@
           </select>
         </ng-container>
 
-        <p class="mensaje error" *ngIf="error">{{ error }}</p>
-        <p class="mensaje exito" *ngIf="mensaje">{{ mensaje }}</p>
+        <p class="mensaje error" *ngIf="error()">{{ error() }}</p>
+        <p class="mensaje exito" *ngIf="mensaje()">{{ mensaje() }}</p>
 
         <button
           class="boton-principal"
           type="submit"
-          [disabled]="cargando">
+          [disabled]="cargando()">
           {{
-            cargando
+            cargando()
               ? 'Procesando...'
-              : modo === 'login'
+              : modo() === 'login'
                 ? 'Ingresar'
                 : 'Crear mi cuenta'
           }}
@@ -119,9 +122,539 @@
         <span class="ciudad">{{ auth.obtenerUsuario()?.ciudad }}</span>
       </div>
 
+      <div class="artista-opciones" *ngIf="!auth.tienePerfilArtista(); else perfilArtistaExistente">
+        <p>¿También haces música?</p>
+        <span>Crea tu espacio y comparte tu talento con la comunidad.</span>
+
+        <button
+          type="button"
+          class="boton-principal"
+          (click)="abrirModalCrearArtista()">
+          Crear mi perfil de artista
+        </button>
+      </div>
+
+      <ng-template #perfilArtistaExistente>
+        <section class="panel-artista">
+
+          <div *ngIf="artistaStore.cargando() && !artistaStore.perfil()">
+            Cargando tu espacio de artista...
+          </div>
+
+          <ng-container *ngIf="artistaStore.perfil() as artista">
+
+            <header class="panel-artista-encabezado">
+              <span>MI ESPACIO DE ARTISTA</span>
+              <h2>{{ artista.nombre }}</h2>
+              <p>{{ artista.genero }}</p>
+              <a
+                [href]="'/@' + artista.slug"
+>                Ver mi perfil público
+              </a>
+            </header>
+
+            <section class="resumen-firmas">
+              <h3>{{ artista.firmas ?? 0 }}</h3>
+              <p>Firmas de {{ artista.meta ?? 50 }}</p>
+
+              <p *ngIf="!artista.canalHabilitado">
+                Faltan {{ firmasRestantes(artista.meta, artista.firmas) }}
+                para abrir el canal LIVE.
+              </p>
+
+              <p *ngIf="artista.canalHabilitado">
+                ¡Tu canal LIVE está habilitado!
+              </p>
+            </section>
+
+            <div class="acciones-perfil-artista" *ngIf="!modoEdicionArtista()">
+              <button
+                type="button"
+                class="boton-principal"
+                (click)="abrirEdicionArtista()">
+                Editar mis datos
+              </button>
+            </div>
+
+            <form
+              class="formulario-edicion-artista"
+              *ngIf="modoEdicionArtista()"
+              (ngSubmit)="guardarEdicionArtista()">
+
+              <h3>Editar mi perfil</h3>
+              <p>Actualiza la información de tu espacio artístico.</p>
+
+              <label for="nombreEdicion">Nombre artístico</label>
+              <input
+                id="nombreEdicion"
+                type="text"
+                name="nombreEdicion"
+                [ngModel]="nombreEdicion()"
+                (ngModelChange)="nombreEdicion.set($event)"
+                maxlength="80"
+                required>
+
+              <label for="generoEdicion">Género musical</label>
+              <div *ngIf="cargandoGeneros()" class="estado-generos">
+                Cargando géneros musicales...
+              </div>
+
+              <select
+                *ngIf="!cargandoGeneros()"
+                id="generoEdicion"
+                name="generoEdicion"
+                [ngModel]="generoEdicion()"
+                (ngModelChange)="generoEdicion.set($event)"
+                required>
+                <option *ngFor="let genero of generos()" [ngValue]="genero.id">
+                  {{ genero.nombre }}
+                </option>
+              </select>
+
+              <label for="spotifyEdicion">Spotify</label>
+              <input
+                id="spotifyEdicion"
+                type="url"
+                name="spotifyEdicion"
+                [ngModel]="spotifyEdicion()"
+                (ngModelChange)="spotifyEdicion.set($event)"
+                placeholder="https://open.spotify.com/...">
+
+              <label for="youtubeEdicion">YouTube</label>
+              <input
+                id="youtubeEdicion"
+                type="url"
+                name="youtubeEdicion"
+                [ngModel]="youtubeEdicion()"
+                (ngModelChange)="youtubeEdicion.set($event)"
+                placeholder="https://youtube.com/...">
+
+              <label for="instagramEdicion">Instagram</label>
+              <input
+                id="instagramEdicion"
+                type="url"
+                name="instagramEdicion"
+                [ngModel]="instagramEdicion()"
+                (ngModelChange)="instagramEdicion.set($event)"
+                placeholder="https://instagram.com/...">
+
+              <label for="tiktokEdicion">TikTok</label>
+              <input
+                id="tiktokEdicion"
+                type="url"
+                name="tiktokEdicion"
+                [ngModel]="tiktokEdicion()"
+                (ngModelChange)="tiktokEdicion.set($event)"
+                placeholder="https://tiktok.com/@...">
+
+              <p class="mensaje error" *ngIf="errorGeneros()">
+                {{ errorGeneros() }}
+              </p>
+
+              <p class="mensaje error" *ngIf="artistaStore.error()">
+                {{ artistaStore.error() }}
+              </p>
+
+              <div class="modal-acciones">
+                <button
+                  type="button"
+                  class="boton-cancelar"
+                  [disabled]="artistaStore.cargando()"
+                  (click)="cancelarEdicionArtista()">
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  class="boton-principal"
+                  [disabled]="
+                    artistaStore.cargando() ||
+                    cargandoGeneros() ||
+                    !nombreEdicion().trim() ||
+                    nombreEdicion().trim().length > 80 ||
+                    generoEdicion() === null
+                  ">
+                  {{ artistaStore.cargando() ? 'Guardando...' : 'Guardar cambios' }}
+                </button>
+              </div>
+            </form>
+
+            <!-- Gestión de discografía -->
+            <section class="seccion-discografia">
+
+              <div class="encabezado-discografia">
+                <div>
+                  <h3>Mi discografía</h3>
+                  <p>Administra tus álbumes y canciones.</p>
+                </div>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  (click)="abrirFormularioAlbum()">
+                  Agregar álbum
+                </button>
+              </div>
+
+              <p class="mensaje error" *ngIf="errorDiscografia()">
+                {{ errorDiscografia() }}
+              </p>
+
+              <p class="mensaje exito" *ngIf="mensajeDiscografia()">
+                {{ mensajeDiscografia() }}
+              </p>
+
+              <form
+                class="formulario-discografia"
+                *ngIf="mostrarFormularioAlbum()"
+                (ngSubmit)="guardarAlbum()">
+
+                <h4>{{ albumEnEdicion() !== null ? 'Editar álbum' : 'Nuevo álbum' }}</h4>
+
+                <label for="tituloAlbum">Título del álbum</label>
+                <input
+                  id="tituloAlbum"
+                  type="text"
+                  [ngModel]="tituloAlbum()"
+                  (ngModelChange)="tituloAlbum.set($event)"
+                  name="tituloAlbum"
+                  maxlength="100"
+                  required>
+
+                <label for="anioAlbum">Año de lanzamiento</label>
+                <input
+                  id="anioAlbum"
+                  type="number"
+                  [ngModel]="anioAlbum()"
+                  (ngModelChange)="anioAlbum.set($event)"
+                  name="anioAlbum"
+                  min="1900"
+                  max="2100"
+                  required>
+
+                <div class="acciones-discografia">
+                  <button
+                    type="button"
+                    class="boton-cancelar"
+                    (click)="cancelarFormularioAlbum()">
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="boton-principal"
+                    [disabled]="cargandoDiscografia()">
+                    {{ cargandoDiscografia() ? 'Guardando...' : 'Guardar álbum' }}
+                  </button>
+                </div>
+              </form>
+
+              <p *ngIf="artista.albumes.length === 0">
+                Todavía no has agregado álbumes.
+              </p>
+
+              <article
+                class="tarjeta-album"
+                *ngFor="let album of artista.albumes">
+
+                <div class="encabezado-album">
+                  <div>
+                    <h4>{{ album.titulo }}</h4>
+                    <span>{{ album.anio }}</span>
+                  </div>
+
+                  <div class="acciones-album">
+                    <button
+                      type="button"
+                      class="boton-secundario"
+                      (click)="editarAlbum(album.id)">
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="boton-eliminar"
+                      [disabled]="cargandoDiscografia()"
+                      (click)="eliminarAlbum(album.id)">
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="lista-canciones">
+                  <h5>Canciones</h5>
+
+                  <p *ngIf="album.canciones.length === 0">
+                    Este álbum todavía no tiene canciones.
+                  </p>
+
+                  <div
+                    class="fila-cancion"
+                    *ngFor="let cancion of album.canciones">
+
+                    <span>{{ cancion.numeroPista }}. {{ cancion.titulo }}</span>
+
+                    <div class="acciones-cancion">
+                      <button
+                        type="button"
+                        class="boton-secundario"
+                        (click)="editarCancion(cancion.id)">
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        class="boton-eliminar"
+                        [disabled]="cargandoDiscografia()"
+                        (click)="eliminarCancion(cancion.id)">
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="boton-secundario"
+                  (click)="abrirFormularioCancion(album.id)">
+                  Agregar canción
+                </button>
+
+                <form
+                  class="formulario-discografia"
+                  *ngIf="mostrarFormularioCancion() && albumSeleccionado() === album.id"
+                  (ngSubmit)="guardarCancion()">
+
+                  <h5>
+                    {{ cancionEnEdicion() !== null ? 'Editar canción' : 'Nueva canción' }}
+                  </h5>
+
+                  <label [for]="'tituloCancion-' + album.id">Título</label>
+                  <input
+                    [id]="'tituloCancion-' + album.id"
+                    type="text"
+                    [ngModel]="tituloCancion()"
+                    (ngModelChange)="tituloCancion.set($event)"
+                    name="tituloCancion"
+                    maxlength="100"
+                    required>
+
+                  <label [for]="'numeroPista-' + album.id">Número de pista</label>
+                  <input
+                    [id]="'numeroPista-' + album.id"
+                    type="number"
+                    [ngModel]="numeroPista()"
+                    (ngModelChange)="numeroPista.set($event)"
+                    name="numeroPista"
+                    min="1"
+                    required>
+
+                  <div class="acciones-discografia">
+                    <button
+                      type="button"
+                      class="boton-cancelar"
+                      (click)="cancelarFormularioCancion()">
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="submit"
+                      class="boton-principal"
+                      [disabled]="cargandoDiscografia()">
+                      {{ cargandoDiscografia() ? 'Guardando...' : 'Guardar canción' }}
+                    </button>
+                  </div>
+                </form>
+
+              </article>
+
+            </section>
+
+            <!-- Gestión de fechas y eventos -->
+            <section class="seccion-fechas">
+
+              <div class="encabezado-discografia">
+                <div>
+                  <h3>Mis fechas</h3>
+                  <p>Organiza tus giras y encuentros en vivo.</p>
+                </div>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  (click)="abrirFormularioSala()">
+                  Agregar fecha
+                </button>
+              </div>
+
+              <p class="mensaje error" *ngIf="errorSala()">
+                {{ errorSala() }}
+              </p>
+
+              <p class="mensaje exito" *ngIf="mensajeSala()">
+                {{ mensajeSala() }}
+              </p>
+
+              <form
+                class="formulario-discografia"
+                *ngIf="mostrarFormularioSala()"
+                (ngSubmit)="guardarSala()">
+
+                <h4>Nueva fecha</h4>
+
+                <label for="tipoSala">Tipo de evento</label>
+                <select
+                  id="tipoSala"
+                  name="tipoSala"
+                  [ngModel]="tipoSala()"
+                  (ngModelChange)="tipoSala.set($event)">
+                  <option value="GIRA">Gira</option>
+                  <option value="LIVE">Live</option>
+                </select>
+
+                <label for="tituloSala">Título del evento</label>
+                <input
+                  id="tituloSala"
+                  name="tituloSala"
+                  type="text"
+                  [ngModel]="tituloSala()"
+                  (ngModelChange)="tituloSala.set($event)"
+                  maxlength="100"
+                  placeholder="Ej. Gira de verano"
+                  required>
+
+                <label for="lugarSala">
+                  {{ tipoSala() === 'GIRA' ? 'Lugar de presentación' : 'Enlace de reunión' }}
+                </label>
+                <input
+                  id="lugarSala"
+                  name="lugarSala"
+                  [type]="tipoSala() === 'LIVE' ? 'url' : 'text'"
+                  [ngModel]="lugarSala()"
+                  (ngModelChange)="lugarSala.set($event)"
+                  maxlength="120"
+                  [placeholder]="tipoSala() === 'GIRA' ? 'Ciudad o local' : 'https://meet.google.com/...'"
+                  required>
+
+                <label for="fechaSala">Fecha y hora</label>
+                <input
+                  id="fechaSala"
+                  name="fechaSala"
+                  type="datetime-local"
+                  [ngModel]="fechaSala()"
+                  (ngModelChange)="fechaSala.set($event)"
+                  required>
+
+                <div class="acciones-discografia">
+                  <button
+                    type="button"
+                    class="boton-cancelar"
+                    (click)="cancelarFormularioSala()">
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="boton-principal"
+                    [disabled]="cargandoSalas()">
+                    {{ cargandoSalas() ? 'Guardando...' : 'Guardar fecha' }}
+                  </button>
+                </div>
+              </form>
+
+              <p *ngIf="artista.salas.length === 0">
+                Todavía no has programado ninguna fecha.
+              </p>
+
+              <article
+                class="tarjeta-album"
+                *ngFor="let sala of artista.salas">
+
+                <div class="encabezado-album">
+                  <div>
+                    <span>{{ sala.tipo === 'GIRA' ? 'GIRA' : 'LIVE' }}</span>
+                    <h4>{{ sala.titulo }}</h4>
+                    <p>{{ sala.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+                    <p>{{ sala.lugar }}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="boton-eliminar"
+                    [disabled]="cargandoSalas()"
+                    (click)="eliminarSala(sala.id)">
+                    Eliminar
+                  </button>
+                </div>
+
+              </article>
+            </section>
+            <!-- Gestión del clip musical -->
+            <section class="seccion-clip">
+              <div class="encabezado-clip">
+                <div>
+                  <h3>Mi clip musical</h3>
+                  <p>Comparte un fragmento de tu música con quienes visiten tu perfil.</p>
+                </div>
+              </div>
+
+              <div class="reproductor-clip" *ngIf="urlClip() as audioUrl">
+                <p>Tu clip actual</p>
+                <audio #reproductorClip controls [src]="audioUrl"></audio>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  [disabled]="guardandoInicioClip()"
+                  (click)="guardarInicioClip(reproductorClip.currentTime)">
+                  {{ guardandoInicioClip() ? 'Guardando...' : 'Usar este punto de inicio' }}
+                </button>
+              </div>
+
+              <div class="formulario-clip">
+                <label for="archivoClip">Selecciona tu archivo de audio</label>
+                <input
+                  id="archivoClip"
+                  type="file"
+                  accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav"
+                  (change)="seleccionarClip($event)">
+
+                <p class="archivo-seleccionado" *ngIf="archivoClip() as archivo">
+                  Archivo seleccionado: {{ archivo.name }}
+                </p>
+
+                <p class="mensaje error" *ngIf="errorClip()">
+                  {{ errorClip() }}
+                </p>
+
+                <p class="mensaje exito" *ngIf="mensajeClip()">
+                  {{ mensajeClip() }}
+                </p>
+
+                <button
+                  type="button"
+                  class="boton-principal"
+                  [disabled]="!archivoClip() || cargandoClip()"
+                  (click)="subirClip()">
+                  {{ cargandoClip() ? 'Subiendo...' : 'Subir clip musical' }}
+                </button>
+
+                <small>Formatos permitidos: MP3, M4A y WAV. Tamaño máximo: 15 MB.</small>
+              </div>
+            </section>
+
+          </ng-container>
+
+          <p class="mensaje error" *ngIf="artistaStore.error()">
+            {{ artistaStore.error() }}
+          </p>
+
+        </section>
+      </ng-template>
+
       <button
         type="button"
-        class="boton-principal"
+        class="boton-secundario"
         (click)="cerrarSesion()">
         Cerrar sesión
       </button>
@@ -129,4 +662,137 @@
 
   </div>
 </section>
+
+<!-- Modal para crear el perfil de artista -->
+<div
+  class="modal-overlay"
+  *ngIf="modalCrearArtista()"
+  (click)="cerrarModalCrearArtista()">
+
+  <section
+    class="modal-artista"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-artista"
+    (click)="$event.stopPropagation()">
+
+    <div class="modal-encabezado">
+      <div>
+        <span class="modal-etiqueta">MELODIC VAULT</span>
+        <h2 id="titulo-modal-artista">Crear mi perfil de artista</h2>
+        <p>Comparte tu música y conecta con nuevos seguidores.</p>
+      </div>
+
+      <button
+        type="button"
+        class="modal-cerrar"
+        aria-label="Cerrar ventana"
+        [disabled]="artistaStore.cargando()"
+        (click)="cerrarModalCrearArtista()">
+        ×
+      </button>
+    </div>
+
+    <form (ngSubmit)="crearPerfilArtista()">
+
+      <label for="nombreArtistico">Nombre artístico</label>
+      <input
+        id="nombreArtistico"
+        type="text"
+        name="nombreArtistico"
+        [ngModel]="nombreArtistico()"
+        (ngModelChange)="nombreArtistico.set($event)"
+        placeholder="Ej. Luna Chaska"
+        maxlength="80"
+        required>
+
+      <small class="ayuda-campo" *ngIf="nombreArtistico().trim().length > 0">
+        {{ nombreArtistico().trim().length }}/80 caracteres
+      </small>
+
+      <p class="validacion-campo"
+         *ngIf="nombreArtistico().trim().length > 80">
+        El nombre no puede superar los 80 caracteres.
+      </p>
+
+      <label for="slugPreview">Tu enlace público</label>
+      <div class="enlace-preview">
+        <span>melodicvault.app/@</span>
+        <input
+          id="slugPreview"
+          type="text"
+          [value]="slugPreview()"
+          placeholder="tu-nombre"
+          readonly>
+      </div>
+
+      <small class="ayuda-campo">
+        Se genera automáticamente a partir de tu nombre artístico.
+        Debe tener entre 3 y 30 caracteres.
+      </small>
+
+      <label for="genero">Género musical</label>
+
+      <div *ngIf="cargandoGeneros()" class="estado-generos">
+        Cargando géneros musicales...
+      </div>
+
+      <select
+        *ngIf="!cargandoGeneros()"
+        id="genero"
+        name="genero"
+        [ngModel]="generoSeleccionado()"
+        (ngModelChange)="generoSeleccionado.set($event)"
+        required>
+
+        <option [ngValue]="null" disabled>Selecciona tu género</option>
+
+        <option *ngFor="let genero of generos()" [ngValue]="genero.id">
+          {{ genero.nombre }}
+        </option>
+      </select>
+
+      <p class="mensaje error" *ngIf="errorGeneros()">
+        {{ errorGeneros() }}
+      </p>
+
+      <p class="mensaje error" *ngIf="artistaStore.error()">
+        {{ artistaStore.error() }}
+      </p>
+
+      <div class="modal-acciones">
+        <button
+          type="button"
+          class="boton-cancelar"
+          [disabled]="artistaStore.cargando()"
+          (click)="cerrarModalCrearArtista()">
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="boton-principal"
+          [disabled]="
+            artistaStore.cargando() ||
+            cargandoGeneros() ||
+            generos().length === 0 ||
+            !nombreArtistico().trim() ||
+            nombreArtistico().trim().length > 80 ||
+            slugPreview().length < 3 ||
+            slugPreview().length > 30 ||
+            generoSeleccionado() === null
+          ">
+          {{ artistaStore.cargando() ? 'Creando perfil...' : 'Crear perfil' }}
+        </button>
+      </div>
+
+    </form>
+  </section>
+</div>
+
+
+
+
+
+
 

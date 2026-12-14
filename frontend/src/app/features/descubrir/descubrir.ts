@@ -1,6 +1,6 @@
-import {
+﻿import {
   Component, HostListener, OnInit, OnDestroy, AfterViewInit,
-  ElementRef, ViewChildren, QueryList, ChangeDetectorRef, inject
+  ElementRef, ViewChildren, QueryList, inject, signal
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -20,22 +20,21 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   private readonly artistaService = inject(ArtistaService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly feed = inject(FeedEstado);
   private idARestaurar: number | null = null;
   private restaurando = false;
 
   @ViewChildren('artistCard') tarjetas!: QueryList<ElementRef<HTMLElement>>;
 
-  artistas: Artista[] = [];
-  paginaActual = 0;
-  totalPaginas = 0;
-  cargando = false;
-  error = '';
-  firmandoArtistaId: number | null = null;
+  artistas = signal<Artista[]>([]);
+  paginaActual = signal(0);
+  totalPaginas = signal(0);
+  cargando = signal(false);
+  error = signal('');
+  firmandoArtistaId = signal<number | null>(null);
 
-  sonidoActivado = false;
-  artistaSonando: number | null = null;
+  sonidoActivado = signal(false);
+  artistaSonando = signal<number | null>(null);
 
   private observador?: IntersectionObserver;
   private temporizadores = new Map<HTMLElement, number>();
@@ -44,13 +43,14 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   private temporizadorDemo: number | null = null;
   private temporizadorFin: number | null = null;
   private audioActual: HTMLAudioElement | null = null;
+  private manejarBucleAudio: (() => void) | null = null;
 
   ngOnInit(): void {
-    this.sonidoActivado = this.feed.sonidoActivado;
+    this.sonidoActivado.set(this.feed.sonidoActivado);
     if (this.feed.artistas.length > 0) {
-      this.artistas = this.feed.artistas;
-      this.paginaActual = this.feed.pagina;
-      this.totalPaginas = this.feed.totalPaginas;
+      this.artistas.set(this.feed.artistas);
+      this.paginaActual.set(this.feed.pagina);
+      this.totalPaginas.set(this.feed.totalPaginas);
       this.idARestaurar = this.feed.ultimoId;
       this.restaurando = this.idARestaurar !== null;
     } else {
@@ -78,29 +78,26 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   cargarArtistas(): void {
-    if (this.cargando) return;
-    if (this.totalPaginas > 0 && this.paginaActual >= this.totalPaginas) return;
+    if (this.cargando()) return;
+    if (this.totalPaginas() > 0 && this.paginaActual() >= this.totalPaginas()) return;
 
-    this.cargando = true;
-    this.error = '';
-
-    this.artistaService.obtenerArtistas(this.paginaActual, 10).subscribe({
-     next: respuesta => {
-       this.artistas = [...this.artistas, ...respuesta.content];
-       this.paginaActual = respuesta.number + 1;
-       this.totalPaginas = respuesta.totalPages;
-       this.feed.artistas = this.artistas;
-       this.feed.pagina = this.paginaActual;
-       this.feed.totalPaginas = this.totalPaginas;
-       this.cargando = false;
-       this.cdr.markForCheck();
-     },
-     error: err => {
-       console.error('Error al cargar artistas:', err);
-       this.error = 'No se pudieron cargar los artistas. Verifica la conexión con el servidor.';
-       this.cargando = false;
-       this.cdr.markForCheck();
-     }
+    this.cargando.set(true);
+    this.error.set('');
+    this.artistaService.obtenerArtistas(this.paginaActual(), 10).subscribe({
+      next: respuesta => {
+        this.artistas.update(lista => [...lista, ...respuesta.content]);
+        this.paginaActual.set(respuesta.number + 1);
+        this.totalPaginas.set(respuesta.totalPages);
+        this.feed.artistas = this.artistas();
+        this.feed.pagina = this.paginaActual();
+        this.feed.totalPaginas = this.totalPaginas();
+        this.cargando.set(false);
+      },
+      error: err => {
+        console.error('Error al cargar artistas:', err);
+        this.error.set('No se pudieron cargar los artistas. Verifica la conexión con el servidor.');
+        this.cargando.set(false);
+      }
     });
   }
 
@@ -108,7 +105,9 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     if (!this.observador || !this.tarjetas) return;
 
     this.tarjetas.forEach(tarjeta => {
-      this.observador!.observe(tarjeta.nativeElement);
+      const elemento = tarjeta.nativeElement;
+      this.observador!.unobserve(elemento);
+      this.observador!.observe(elemento);
     });
   }
 
@@ -119,15 +118,17 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
       const cumpleCondicion =
         entrada.isIntersecting && entrada.intersectionRatio >= 0.7;
+
         if (cumpleCondicion && !this.restaurando) {
             this.feed.ultimoId = id;
           }
-      if (cumpleCondicion && this.sonidoActivado) {
-        if (!this.temporizadores.has(tarjeta) && this.artistaSonando !== id) {
+        if (cumpleCondicion && this.sonidoActivado()) {
+        if (!this.temporizadores.has(tarjeta) && this.artistaSonando() !== id) {
+
           const temporizador = window.setTimeout(() => {
             this.temporizadores.delete(tarjeta);
 
-            if (this.sonidoActivado && tarjeta.isConnected) {
+            if (this.sonidoActivado() && tarjeta.isConnected) {
               this.reproducirArtista(id, tarjeta);
             }
           }, 700);
@@ -137,7 +138,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       } else {
         this.cancelarTemporizador(tarjeta);
 
-        if (this.artistaSonando === id) {
+        if (this.artistaSonando() === id) {
           this.detenerAudio();
         }
       }
@@ -154,9 +155,9 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async activarSonido(): Promise<void> {
-    this.sonidoActivado = !this.sonidoActivado;
+    this.sonidoActivado.update(valor => !valor);
 
-    if (!this.sonidoActivado) {
+       if (!this.sonidoActivado()) {
       this.feed.sonidoActivado = false;
       this.detenerAudio();
       this.temporizadores.forEach(t => window.clearTimeout(t));
@@ -170,9 +171,9 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       this.observarTarjetas();
     } catch (err) {
       console.error('No se pudo activar el sonido:', err);
-      this.sonidoActivado = false;
+      this.sonidoActivado.set(false);
     }
-   this.feed.sonidoActivado = this.sonidoActivado;
+   this.feed.sonidoActivado = this.sonidoActivado();
 
   }
 
@@ -187,13 +188,13 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private async reproducirArtista(id: number, tarjeta: HTMLElement): Promise<void> {
-    if (!this.sonidoActivado) return;
+    if (!this.sonidoActivado()) return;
 
-    const artista = this.artistas.find(a => a.id === id);
+    const artista = this.artistas().find(a => a.id === id);
     if (!artista) return;
 
     this.detenerAudio();
-    this.artistaSonando = id;
+    this.artistaSonando.set(id);
 
     const audio = tarjeta.querySelector('audio') as HTMLAudioElement | null;
 
@@ -201,12 +202,17 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       this.audioActual = audio;
 
       try {
-        audio.currentTime = Math.max(0, artista.clipInicioSeg || 0);
-        await audio.play();
+        const inicio = Math.max(0, artista.clipInicioSeg || 0);
+        audio.currentTime = inicio;
 
-        this.temporizadorFin = window.setTimeout(() => {
-          this.detenerAudio();
-        }, 10000);
+        this.manejarBucleAudio = () => {
+          if (audio.currentTime >= inicio + 15) {
+            audio.currentTime = inicio;
+          }
+        };
+
+        audio.addEventListener("timeupdate", this.manejarBucleAudio);
+        await audio.play();
       } catch (err) {
         console.error('No se pudo reproducir el clip:', err);
         this.detenerAudio();
@@ -226,7 +232,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       let indice = 0;
 
       const tocarNota = () => {
-        if (!this.audioContext || !this.sonidoActivado) return;
+        if (!this.audioContext || !this.sonidoActivado()) return;
 
         const oscilador = this.audioContext.createOscillator();
         const volumen = this.audioContext.createGain();
@@ -251,7 +257,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
       this.temporizadorFin = window.setTimeout(() => {
         this.detenerAudio();
-      }, 10000);
+      }, 15000);
     } catch (err) {
       console.error('No se pudo reproducir la melodía:', err);
       this.detenerAudio();
@@ -260,6 +266,10 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
   private detenerAudio(): void {
     if (this.audioActual) {
+      if (this.manejarBucleAudio) {
+        this.audioActual.removeEventListener("timeupdate", this.manejarBucleAudio);
+        this.manejarBucleAudio = null;
+      }
       this.audioActual.pause();
       this.audioActual.currentTime = 0;
       this.audioActual = null;
@@ -280,7 +290,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     });
     this.osciladores = [];
 
-    this.artistaSonando = null;
+    this.artistaSonando.set(null);
   }
 
   @HostListener('window:scroll')
@@ -289,7 +299,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       window.innerHeight + window.scrollY >=
       document.documentElement.scrollHeight - 300;
 
-    if (cercaDelFinal && !this.cargando) {
+    if (cercaDelFinal && !this.cargando()) {
       this.cargarArtistas();
     }
   }
@@ -301,23 +311,33 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.firmandoArtistaId !== null) return;
+    if (this.firmandoArtistaId() !== null) return;
 
-    this.firmandoArtistaId = artista.id;
-    this.error = '';
+    this.firmandoArtistaId.set(artista.id);
+    this.error.set('');
 
     this.artistaService.firmar(artista.id).subscribe({
       next: respuesta => {
-        artista.miNumero = respuesta.numero;
-        artista.firmas = respuesta.total;
-        artista.meta = respuesta.meta;
-        artista.canalHabilitado = respuesta.canalHabilitado;
-        this.firmandoArtistaId = null;
+        this.artistas.update(lista =>
+          lista.map(a =>
+            a.id === artista.id
+              ? {
+                  ...a,
+                  miNumero: respuesta.numero,
+                  firmas: respuesta.total,
+                  meta: respuesta.meta,
+                  canalHabilitado: respuesta.canalHabilitado
+                }
+              : a
+          )
+        );
+        this.feed.artistas = this.artistas();
+        this.firmandoArtistaId.set(null);
       },
       error: err => {
-        this.error = err.error?.error ||
-          'No se pudo registrar tu firma. Inténtalo nuevamente.';
-        this.firmandoArtistaId = null;
+        this.error.set(err.error?.error ||
+          'No se pudo registrar tu firma. Inténtalo nuevamente.');
+        this.firmandoArtistaId.set(null);
       }
     });
   }

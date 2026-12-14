@@ -1,15 +1,15 @@
-<section class="discover">
+﻿<section class="discover">
 
-  @if (error) {
-    <div class="message error">{{ error }}</div>
+  @if (error()) {
+    <div class="message error">{{ error() }}</div>
   }
 
-  @if (!cargando && artistas.length === 0 && !error) {
+  @if (!cargando() && artistas().length === 0 && !error()) {
     <div class="message">Todavía no hay artistas registrados.</div>
   }
 
   <div class="artist-feed">
-    @for (artista of artistas; track artista.id) {
+    @for (artista of artistas(); track artista.id) {
       <article #artistCard class="artist-card" [attr.data-artist-id]="artista.id">
 
         <audio [src]="urlClip(artista)" preload="metadata"></audio>
@@ -19,9 +19,9 @@
   {{ artista.genero }}
   <button type="button"
           class="genre-sound-button"
-          [class.sound-active]="sonidoActivado"
+          [class.sound-active]="sonidoActivado()"
           (click)="activarSonido(); $event.stopPropagation()"
-          [attr.aria-label]="sonidoActivado ? 'Desactivar sonido' : 'Activar sonido'">
+          [attr.aria-label]="sonidoActivado() ? 'Desactivar sonido' : 'Activar sonido'">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
       <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
@@ -32,16 +32,13 @@
         </div>
 
         <div class="card-center">
-          <div class="record" [class.record-playing]="artistaSonando === artista.id">
+          <div class="record" [class.record-playing]="artistaSonando() === artista.id">
             <div class="record-grooves"></div>
             <div class="record-label">
               <span>♫</span>
             </div>
           </div>
           <span class="record-caption">MELODIC VAULT</span>
-          @if (artistaSonando === artista.id) {
-            <span class="clip-playing">♪ Reproduciendo clip</span>
-          }
         </div>
 
         <div class="card-bottom">
@@ -88,10 +85,15 @@
               @if (artista.miNumero !== null) {
                 <span class="signature-status">Firmante #{{ artista.miNumero }} ✓</span>
               } @else if (artista.firmas >= artista.meta) {
-                <span class="signature-status">✦ Meta lograda</span>              } @else {
-              <button type="button" disabled style="opacity:.6; cursor:not-allowed">
-                Es una pepa ♡ (en desarrollo)
-              </button>
+                <span class="signature-status">✦ Meta lograda</span>
+              } @else {
+                <button
+  type="button"
+  (click)="firmar(artista)"
+  [disabled]="firmandoArtistaId() !== null"
+>
+  {{ firmandoArtistaId() === artista.id ? 'Firmando...' : 'Es una pepa ♡' }}
+</button>
               }
             </div>
 
@@ -106,10 +108,15 @@
     }
   </div>
 
-  @if (cargando) {
+  @if (cargando()) {
     <div class="loading">Descubriendo artistas...</div>
   }
 
 </section>
+
+
+
+
+
 
 

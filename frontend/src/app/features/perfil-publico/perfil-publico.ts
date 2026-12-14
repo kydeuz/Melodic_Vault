@@ -1,10 +1,10 @@
 ﻿import {
   Component, DestroyRef, OnInit, OnDestroy,
-  ChangeDetectorRef, inject
+  inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { switchMap, timeout } from 'rxjs';
+import { switchMap, timeout, catchError, EMPTY } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ArtistaService } from '../../core/services/artista.service';
 import { ArtistaDetalle } from '../../core/models/artista.model';
@@ -20,15 +20,14 @@ export class PerfilPublico implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly artistaService = inject(ArtistaService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cdr = inject(ChangeDetectorRef);
 
-  artista: ArtistaDetalle | null = null;
-  cargando = true;
-  error = '';
-  diagnostico = 'Iniciando consulta...';
+  artista = signal<ArtistaDetalle | null>(null);
+  cargando = signal(true);
+  error = signal('');
+  diagnostico = signal('Iniciando consulta...');
 
-  reproduciendo = false;
-  progresoClip = 0;
+  reproduciendo = signal(false);
+  progresoClip = signal(0);
 
   private audioContext: AudioContext | null = null;
   private osciladores: OscillatorNode[] = [];
@@ -40,62 +39,64 @@ export class PerfilPublico implements OnInit, OnDestroy {
     this.route.paramMap.pipe(
       switchMap(params => {
         const slug = params.get('slug');
-        this.cargando = true;
-        this.error = '';
-        this.artista = null;
-        this.diagnostico = `Consultando artista: ${slug}`;
+
+        this.cargando.set(true);
+        this.error.set('');
+        this.artista.set(null);
+        this.diagnostico.set(`Consultando artista: ${slug}`);
         this.detenerReproduccion();
-        this.cdr.detectChanges();
 
         if (!slug) {
-          throw new Error('No se encontró el identificador del artista.');
+          this.error.set('No se encontró el identificador del artista.');
+          this.diagnostico.set('No se recibió el identificador del artista.');
+          this.cargando.set(false);
+          return EMPTY;
         }
 
         return this.artistaService.obtenerArtistaPorSlug(slug).pipe(
-          timeout({ first: 10000 })
+          timeout({ first: 10000 }),
+          catchError(err => {
+            console.error('Error al cargar el perfil:', err);
+            this.error.set(
+              err.error?.error || err.message || 'No se pudo cargar el perfil.'
+            );
+            this.diagnostico.set('La consulta terminó con un error.');
+            this.cargando.set(false);
+            return EMPTY;
+          })
         );
       }),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: artista => {
-        this.artista = artista;
-        this.cargando = false;
-        this.error = '';
-        this.diagnostico = `Datos recibidos correctamente: ${artista.nombre}`;
-        this.progresoClip = 0;
-        this.cdr.detectChanges();
-      },
-      error: err => {
-        console.error('Error al cargar el perfil:', err);
-        this.error = err.error?.error || err.message || 'No se pudo cargar el perfil.';
-        this.diagnostico = 'La consulta terminó con un error.';
-        this.cargando = false;
-        this.cdr.detectChanges();
+        this.artista.set(artista);
+        this.cargando.set(false);
+        this.error.set('');
+        this.diagnostico.set(
+          `Datos recibidos correctamente: ${artista.nombre}`
+        );
+        this.progresoClip.set(0);
       }
     });
   }
 
   urlClip(): string | null {
-    const ruta = this.artista?.clipUrl;
+    const ruta = this.artista()?.clipUrl;
     if (!ruta) return null;
-
     if (/^https?:\/\//i.test(ruta)) return ruta;
-
     return `http://localhost:8080${ruta.startsWith('/') ? '' : '/'}${ruta}`;
   }
 
   async reproducirClip(audio: HTMLAudioElement): Promise<void> {
-    if (!this.artista) return;
+    if (!this.artista()) return;
 
-    if (this.reproduciendo) {
+    if (this.reproduciendo()) {
       if (this.urlClip()) {
         audio.pause();
       } else {
         this.pausarDemo();
       }
-
-      this.reproduciendo = false;
-      this.cdr.detectChanges();
+      this.reproduciendo.set(false);
       return;
     }
 
@@ -107,22 +108,21 @@ export class PerfilPublico implements OnInit, OnDestroy {
   }
 
   private async reproducirAudioReal(audio: HTMLAudioElement): Promise<void> {
-    const inicio = Math.max(0, this.artista?.clipInicioSeg || 0);
+    const artista = this.artista();
+    const inicio = Math.max(0, artista?.clipInicioSeg || 0);
 
     try {
-      if (audio.currentTime < inicio || audio.currentTime >= inicio + this.duracionClip) {
+      if (audio.currentTime < inicio || audio.ended) {
         audio.currentTime = inicio;
-        this.progresoClip = 0;
+        this.progresoClip.set(0);
       }
 
       await audio.play();
-      this.reproduciendo = true;
-      this.cdr.detectChanges();
+      this.reproduciendo.set(true);
     } catch (err) {
       console.error('No se pudo reproducir el clip del servidor:', err);
-      this.error = 'No se pudo reproducir el audio del artista.';
-      this.reproduciendo = false;
-      this.cdr.detectChanges();
+      this.error.set('No se pudo reproducir el audio del artista.');
+      this.reproduciendo.set(false);
     }
   }
 
@@ -137,8 +137,8 @@ export class PerfilPublico implements OnInit, OnDestroy {
       await this.audioContext.resume();
 
       this.inicioDemo = this.audioContext.currentTime;
-      this.progresoClip = 0;
-      this.reproduciendo = true;
+      this.progresoClip.set(0);
+      this.reproduciendo.set(true);
 
       const notas = [
         261.63, 329.63, 392.00, 329.63,
@@ -170,63 +170,56 @@ export class PerfilPublico implements OnInit, OnDestroy {
       });
 
       this.temporizador = window.setInterval(() => {
-        if (!this.audioContext || !this.reproduciendo) return;
+        if (!this.audioContext || !this.reproduciendo()) return;
 
-        const transcurrido = this.audioContext.currentTime - this.inicioDemo;
-        this.progresoClip = Math.min(
-          (transcurrido / this.duracionClip) * 100,
-          100
+        const transcurrido =
+          this.audioContext.currentTime - this.inicioDemo;
+
+        this.progresoClip.set(
+          Math.min((transcurrido / this.duracionClip) * 100, 100)
         );
 
         if (transcurrido >= this.duracionClip) {
           this.detenerReproduccion();
-          this.progresoClip = 100;
+          this.progresoClip.set(100);
         }
-
-        this.cdr.detectChanges();
       }, 50);
 
-      this.cdr.detectChanges();
     } catch (err) {
       console.error('No se pudo iniciar la melodía de ejemplo:', err);
-      this.error = 'No se pudo iniciar la melodía de ejemplo.';
-      this.reproduciendo = false;
-      this.cdr.detectChanges();
+      this.error.set('No se pudo iniciar la melodía de ejemplo.');
+      this.reproduciendo.set(false);
     }
   }
 
   private pausarDemo(): void {
     this.detenerTemporizador();
+
     this.osciladores.forEach(oscilador => {
       try { oscilador.stop(); } catch { }
     });
+
     this.osciladores = [];
   }
 
   actualizarProgreso(audio: HTMLAudioElement): void {
-    if (!this.artista || !this.urlClip()) return;
+    const artista = this.artista();
+    if (!artista || !this.urlClip()) return;
 
-    const inicio = Math.max(0, this.artista.clipInicioSeg || 0);
+    const inicio = Math.max(0, artista.clipInicioSeg || 0);
     const transcurrido = Math.max(0, audio.currentTime - inicio);
+    const duracionTotal = audio.duration - inicio;
 
-    this.progresoClip = Math.min(
-      (transcurrido / this.duracionClip) * 100,
-      100
-    );
-
-    if (transcurrido >= this.duracionClip) {
-      audio.pause();
-      this.reproduciendo = false;
-      this.progresoClip = 100;
+    if (Number.isFinite(duracionTotal) && duracionTotal > 0) {
+      this.progresoClip.set(
+        Math.min((transcurrido / duracionTotal) * 100, 100)
+      );
     }
-
-    this.cdr.detectChanges();
   }
 
   finalizarClip(): void {
-    this.reproduciendo = false;
-    this.progresoClip = 100;
-    this.cdr.detectChanges();
+    this.reproduciendo.set(false);
+    this.progresoClip.set(100);
   }
 
   private detenerTemporizador(): void {
@@ -242,15 +235,16 @@ export class PerfilPublico implements OnInit, OnDestroy {
     this.osciladores.forEach(oscilador => {
       try { oscilador.stop(); } catch { }
     });
-    this.osciladores = [];
 
-    this.reproduciendo = false;
-    this.progresoClip = 0;
+    this.osciladores = [];
+    this.reproduciendo.set(false);
+    this.progresoClip.set(0);
   }
 
   porcentajeFirmas(): number {
-    if (!this.artista?.meta) return 0;
-    return Math.min((this.artista.firmas / this.artista.meta) * 100, 100);
+    const artista = this.artista();
+    if (!artista?.meta) return 0;
+    return Math.min((artista.firmas / artista.meta) * 100, 100);
   }
 
   ngOnDestroy(): void {
@@ -258,3 +252,4 @@ export class PerfilPublico implements OnInit, OnDestroy {
     this.audioContext?.close();
   }
 }
+

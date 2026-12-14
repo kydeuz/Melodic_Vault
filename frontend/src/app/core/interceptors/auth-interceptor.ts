@@ -1,21 +1,43 @@
-﻿import { HttpInterceptorFn } from '@angular/common/http';
+﻿import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem('melodic_vault_token');
+  const auth = inject(AuthService);
+  const router = inject(Router);
 
-  if (
-    !token ||
+  const esRutaAutenticacion =
     req.url.includes('/api/auth/login') ||
-    req.url.includes('/api/auth/registro')
-  ) {
-    return next(req);
-  }
+    req.url.includes('/api/auth/registro');
 
-  const request = req.clone({
-    setHeaders: {
-      Authorization: `Bearer ${token}`
-    }
-  });
+  const token = auth.obtenerToken();
 
-  return next(request);
+  // Agregar el JWT a las peticiones que no sean de autenticación.
+  const request = token && !esRutaAutenticacion
+    ? req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+    : req;
+
+  return next(request).pipe(
+    catchError((error: unknown) => {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        !esRutaAutenticacion
+      ) {
+        // La sesión dejó de ser válida.
+        auth.cerrarSesion();
+
+        // Regresar al usuario a Mi perfil.
+        void router.navigate(['/mi-perfil']);
+      }
+
+      return throwError(() => error);
+    })
+  );
 };

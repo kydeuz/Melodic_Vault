@@ -376,3 +376,54 @@ audio {
 @keyframes girar-vinilo {
   to { transform: rotate(360deg); }
 }
+
+/* Resplandor violeta del vinilo al reproducir el clip */
+.vinilo {
+  position: relative;
+  overflow: visible;
+}
+
+.vinilo-centro {
+  position: relative;
+  z-index: 1;
+}
+
+.vinilo-sonando {
+  box-shadow:
+    0 0 0 2px rgba(185, 125, 225, .45),
+    0 0 12px 5px rgba(165, 95, 215, .48),
+    0 0 28px 9px rgba(135, 65, 190, .32);
+}
+
+.vinilo-sonando::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    transparent 0%,
+    transparent 65%,
+    rgba(130, 70, 175, .10) 76%,
+    rgba(165, 95, 205, .22) 88%,
+    rgba(205, 150, 235, .38) 96%,
+    rgba(165, 95, 205, .18) 100%
+  );
+  box-shadow:
+    0 0 10px rgba(175, 110, 220, .35),
+    inset 0 0 12px rgba(175, 110, 220, .22);
+  animation: brillo-borde-vinilo 2.4s ease-in-out infinite;
+}
+
+@keyframes brillo-borde-vinilo {
+  0%, 100% {
+    opacity: .75;
+    filter: drop-shadow(0 0 4px rgba(190, 125, 225, .35));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 9px rgba(215, 165, 245, .65));
+  }
+}
