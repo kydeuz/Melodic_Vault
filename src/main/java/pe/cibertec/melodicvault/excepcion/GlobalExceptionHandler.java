@@ -12,9 +12,6 @@ import pe.cibertec.melodicvault.dto.ErrorResponse;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import pe.cibertec.melodicvault.excepcion.LimiteFirmasException;
-import pe.cibertec.melodicvault.excepcion.ArchivoInvalidoException;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,7 +22,7 @@ public class GlobalExceptionHandler {
         for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
             campos.put(fe.getField(), fe.getDefaultMessage());
         }
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", campos));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", campos));
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)
@@ -42,7 +39,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleJsonInvalido(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", null));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", null));
     }
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
@@ -63,35 +60,34 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DatosInvalidosException.class)
     public ResponseEntity<ErrorResponse> handleDatosInvalidos(DatosInvalidosException ex) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("Datos inválidos", ex.getCampos()));
+        return ResponseEntity.badRequest().body(new ErrorResponse("Datos invÃ¡lidos", ex.getCampos()));
     }
 
     // dos ediciones a la vez: la segunda recibe 409 (contrato)
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleVersion(ObjectOptimisticLockingFailureException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
-                "Otro usuario modificó este artista. Recarga e intenta de nuevo.", null));
+                "Otro usuario modificÃ³ este artista. Recarga e intenta de nuevo.", null));
     }
 
-    // tope diario de firmas: 429 con restantesHoy (contrato)
-    @ExceptionHandler(LimiteFirmasException.class)
-    public ResponseEntity<Map<String, Object>> handleLimiteFirmas(LimiteFirmasException ex) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
-                "error", ex.getMessage(),
-                "restantesHoy", ex.getRestantesHoy()));
-    }
-
-    // clip con formato o contenido inválido: 400
     @ExceptionHandler(ArchivoInvalidoException.class)
     public ResponseEntity<ErrorResponse> handleArchivoInvalido(ArchivoInvalidoException ex) {
         return ResponseEntity.badRequest().body(new ErrorResponse(ex.getMessage(), null));
     }
 
-    // archivo pasa el límite de multipart (15 MB): sin esto sale 500
+    // el archivo pasÃ³ el lÃ­mite de spring.servlet.multipart.max-file-size
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleArchivoGrande(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.badRequest().body(
-                new ErrorResponse("El archivo no puede superar 15 MB", null));
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("El archivo no puede superar 15 MB", null));
     }
 
+    @ExceptionHandler(LimiteFirmasException.class)
+    public ResponseEntity<Map<String, Object>> handleLimiteFirmas(LimiteFirmasException ex) {
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("error", ex.getMessage());
+        respuesta.put("restantesHoy", ex.getRestantesHoy());
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(respuesta);
+    }
 }

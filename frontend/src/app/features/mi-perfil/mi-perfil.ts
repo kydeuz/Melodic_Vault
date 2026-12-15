@@ -1,11 +1,11 @@
-import { Component, computed, signal, OnInit , inject } from '@angular/core';
+import { Component, computed, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth';
-import { ArtistaService, CrearArtistaRequest, ActualizarArtistaRequest } from '../../core/services/artista.service';
+import { ArtistaService, CrearArtistaRequest, ActualizarArtistaRequest, FirmaMedallaResponse } from '../../core/services/artista.service';
 import { GeneroService } from '../../core/services/genero.service';
 import { Genero } from '../../core/models/genero.model';
 import { ArtistaStore } from '../../core/stores/artista.store';
@@ -21,7 +21,10 @@ import { SalaService, SalaRequest } from '../../core/services/sala.service';
   styleUrl: './mi-perfil.scss'
 })
 export class MiPerfil implements OnInit {
-  modo = signal<'login' | 'registro'>('login');
+    medallas = signal<FirmaMedallaResponse[]>([]);
+  cargandoMedallas = signal(false);
+  errorMedallas = signal('');
+modo = signal<'login' | 'registro'>('login');
 
   email = signal('');
   password = signal('');
@@ -41,8 +44,13 @@ export class MiPerfil implements OnInit {
   cargando = signal(false);
   error = signal('');
   mensaje = signal('');
+  eliminandoPerfil = signal(false);
+  modalEliminarPerfil = signal(false);
+  idPerfilAEliminar = signal<number | null>(null);
+  errorEliminarPerfil = signal('');
+  mensajeEliminarPerfil = signal('');
 
-  // Estado del modal de creación de artista
+  // Estado del modal de creaciÃ³n de artista
   modalCrearArtista = signal(false);
   nombreArtistico = signal('');
   generoSeleccionado = signal<number | null>(null);
@@ -60,7 +68,7 @@ export class MiPerfil implements OnInit {
   cargandoGeneros = signal(false);
   errorGeneros = signal('');
 
-  // Estado de gestión de discografía
+  // Estado de gestiÃ³n de discografÃ­a
   mostrarFormularioAlbum = signal(false);
   albumEnEdicion = signal<number | null>(null);
   tituloAlbum = signal('');
@@ -83,7 +91,7 @@ export class MiPerfil implements OnInit {
   mensajeClip = signal('');
   guardandoInicioClip = signal(false);
 
-  // Gestión de fechas y eventos
+  // GestiÃ³n de fechas y eventos
   mostrarFormularioSala = signal(false);
   tipoSala = signal<'GIRA' | 'LIVE'>('GIRA');
   tituloSala = signal('');
@@ -93,7 +101,7 @@ export class MiPerfil implements OnInit {
   errorSala = signal('');
   mensajeSala = signal('');
 
-  // Enlace generado automáticamente a partir del nombre artístico
+  // Enlace generado automÃ¡ticamente a partir del nombre artÃ­stico
   slugPreview = computed(() => this.generarSlug(this.nombreArtistico()));
 
   constructor(
@@ -109,6 +117,7 @@ export class MiPerfil implements OnInit {
 
   ngOnInit(): void {
     this.cargarPerfilAutenticado();
+    this.cargarMisMedallas();
   }
 
   private cargarPerfilAutenticado(): void {
@@ -143,7 +152,7 @@ export class MiPerfil implements OnInit {
     this.mensaje.set('');
 
     if (!this.email().trim() || !this.password()) {
-      this.error.set('Completa tu correo y contraseña.');
+      this.error.set('Completa tu correo y contraseÃ±a.');
       return;
     }
 
@@ -156,13 +165,14 @@ export class MiPerfil implements OnInit {
       finalize(() => this.cargando.set(false))
     ).subscribe({
       next: () => {
-        this.mensaje.set('¡Bienvenido a Melodic Vault!');
+        this.mensaje.set('Â¡Bienvenido a Melodic Vault!');
         this.cargarPerfilAutenticado();
+    this.cargarMisMedallas();
         this.procesarFirmaPendiente();
       },
       error: (err) => {
         this.error.set(err.error?.error ||
-          'No se pudo iniciar sesión. Verifica tus datos.');
+          'No se pudo iniciar sesiÃ³n. Verifica tus datos.');
       }
     });
   }
@@ -177,7 +187,7 @@ export class MiPerfil implements OnInit {
     }
 
     if (this.password().length < 6 || this.password().length > 72) {
-      this.error.set('La contraseña debe tener entre 6 y 72 caracteres.');
+      this.error.set('La contraseÃ±a debe tener entre 6 y 72 caracteres.');
       return;
     }
 
@@ -194,20 +204,17 @@ export class MiPerfil implements OnInit {
         email: datos.email,
         password: datos.password
       })),
-
       finalize(() => this.cargando.set(false))
-
     ).subscribe({
       next: () => {
-        this.mensaje.set('¡Tu cuenta fue creada correctamente!');
+        this.mensaje.set('Â¡Tu cuenta fue creada correctamente!');
         this.cargarPerfilAutenticado();
+    this.cargarMisMedallas();
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-              const campos = err.error?.campos;
-              this.error.set((campos && Object.values(campos)[0] as string) ||
-                err.error?.error ||
-                'No se pudo completar el registro.');
+        this.error.set(err.error?.error ||
+          'No se pudo completar el registro. Comprueba si la cuenta ya existe.');
       }
     });
   }
@@ -228,7 +235,7 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: generos => this.generos.set(generos),
       error: () => {
-        this.errorGeneros.set('No se pudieron cargar los géneros musicales.');
+        this.errorGeneros.set('No se pudieron cargar los gÃ©neros musicales.');
       }
     });
   }
@@ -264,7 +271,7 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: generos => this.generos.set(generos),
       error: () => {
-        this.errorGeneros.set('No se pudieron cargar los géneros musicales.');
+        this.errorGeneros.set('No se pudieron cargar los gÃ©neros musicales.');
       }
     });
   }
@@ -397,12 +404,12 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: () => {
         this.archivoClip.set(null);
-        this.mensajeClip.set('¡Tu clip musical se subió correctamente!');
+        this.mensajeClip.set('Â¡Tu clip musical se subiÃ³ correctamente!');
 
         this.artistaStore.cargarPerfil(artista.id).subscribe({
           error: () => {
             this.errorClip.set(
-              'El clip se subió, pero no se pudo actualizar el perfil.'
+              'El clip se subiÃ³, pero no se pudo actualizar el perfil.'
             );
           }
         });
@@ -438,7 +445,7 @@ export class MiPerfil implements OnInit {
     }
 
     if (titulo.length > 100 || lugar.length > 120) {
-      this.errorSala.set('Revisa la longitud del título o del lugar/enlace.');
+      this.errorSala.set('Revisa la longitud del tÃ­tulo o del lugar/enlace.');
       return;
     }
 
@@ -466,7 +473,7 @@ export class MiPerfil implements OnInit {
         this.mostrarFormularioSala.set(false);
         this.mensajeSala.set('Evento guardado correctamente.');
         this.artistaStore.cargarPerfil(artista.id).subscribe({
-          error: () => this.errorSala.set('El evento se guardó, pero no se pudo actualizar la lista.')
+          error: () => this.errorSala.set('El evento se guardÃ³, pero no se pudo actualizar la lista.')
         });
       },
       error: err => {
@@ -480,7 +487,7 @@ export class MiPerfil implements OnInit {
   eliminarSala(id: number): void {
     const artista = this.artistaStore.perfil();
 
-    if (!artista || !confirm('¿Eliminar este evento?')) return;
+    if (!artista || !confirm('Â¿Eliminar este evento?')) return;
 
     this.cargandoSalas.set(true);
     this.errorSala.set('');
@@ -550,7 +557,7 @@ export class MiPerfil implements OnInit {
         this.modalCrearArtista.set(false);
         this.nombreArtistico.set('');
         this.generoSeleccionado.set(null);
-        this.mensaje.set('¡Tu perfil de artista fue creado correctamente!');
+        this.mensaje.set('Â¡Tu perfil de artista fue creado correctamente!');
       },
       error: () => {
         // El mensaje del error se conserva en ArtistaStore.
@@ -587,7 +594,7 @@ export class MiPerfil implements OnInit {
     const anio = this.anioAlbum();
 
     if (!artista || !titulo || !anio || anio < 1900 || anio > 2100) {
-      this.errorDiscografia.set('Ingresa un título y un año válido.');
+      this.errorDiscografia.set('Ingresa un tÃ­tulo y un aÃ±o vÃ¡lido.');
       return;
     }
 
@@ -610,14 +617,14 @@ export class MiPerfil implements OnInit {
     ).subscribe({
       next: () => {
         this.mostrarFormularioAlbum.set(false);
-        this.mensajeDiscografia.set('Álbum guardado correctamente.');
+        this.mensajeDiscografia.set('Ãlbum guardado correctamente.');
         this.artistaStore.cargarPerfil(artista.id).subscribe({
-          error: () => this.errorDiscografia.set('El álbum se guardó, pero no se pudo actualizar la lista.')
+          error: () => this.errorDiscografia.set('El Ã¡lbum se guardÃ³, pero no se pudo actualizar la lista.')
         });
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.error || 'No se pudo guardar el álbum.'
+          err.error?.error || 'No se pudo guardar el Ã¡lbum.'
         );
       }
     });
@@ -626,7 +633,7 @@ export class MiPerfil implements OnInit {
   eliminarAlbum(id: number): void {
     const artista = this.artistaStore.perfil();
 
-    if (!artista || !confirm('¿Eliminar este álbum y todas sus canciones?')) return;
+    if (!artista || !confirm('Â¿Eliminar este Ã¡lbum y todas sus canciones?')) return;
 
     this.cargandoDiscografia.set(true);
     this.errorDiscografia.set('');
@@ -636,12 +643,12 @@ export class MiPerfil implements OnInit {
       finalize(() => this.cargandoDiscografia.set(false))
     ).subscribe({
       next: () => {
-        this.mensajeDiscografia.set('Álbum eliminado correctamente.');
+        this.mensajeDiscografia.set('Ãlbum eliminado correctamente.');
         this.artistaStore.cargarPerfil(artista.id).subscribe();
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.error || 'No se pudo eliminar el álbum.'
+          err.error?.error || 'No se pudo eliminar el Ã¡lbum.'
         );
       }
     });
@@ -689,7 +696,7 @@ export class MiPerfil implements OnInit {
     const numero = this.numeroPista();
 
     if (!albumId || !titulo || !numero || numero < 1) {
-      this.errorDiscografia.set('Ingresa un título y un número de pista válido.');
+      this.errorDiscografia.set('Ingresa un tÃ­tulo y un nÃºmero de pista vÃ¡lido.');
       return;
     }
 
@@ -714,17 +721,17 @@ export class MiPerfil implements OnInit {
         const artistaId = this.artistaStore.perfil()?.id;
 
         this.mostrarFormularioCancion.set(false);
-        this.mensajeDiscografia.set('Canción guardada correctamente.');
+        this.mensajeDiscografia.set('CanciÃ³n guardada correctamente.');
 
         if (artistaId) {
           this.artistaStore.cargarPerfil(artistaId).subscribe({
-            error: () => this.errorDiscografia.set('La canción se guardó, pero no se pudo actualizar la lista.')
+            error: () => this.errorDiscografia.set('La canciÃ³n se guardÃ³, pero no se pudo actualizar la lista.')
           });
         }
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.error || 'No se pudo guardar la canción.'
+          err.error?.error || 'No se pudo guardar la canciÃ³n.'
         );
       }
     });
@@ -733,7 +740,7 @@ export class MiPerfil implements OnInit {
   eliminarCancion(id: number): void {
     const artistaId = this.artistaStore.perfil()?.id;
 
-    if (!artistaId || !confirm('¿Eliminar esta canción?')) return;
+    if (!artistaId || !confirm('Â¿Eliminar esta canciÃ³n?')) return;
 
     this.cargandoDiscografia.set(true);
     this.errorDiscografia.set('');
@@ -743,12 +750,12 @@ export class MiPerfil implements OnInit {
       finalize(() => this.cargandoDiscografia.set(false))
     ).subscribe({
       next: () => {
-        this.mensajeDiscografia.set('Canción eliminada correctamente.');
+        this.mensajeDiscografia.set('CanciÃ³n eliminada correctamente.');
         this.artistaStore.cargarPerfil(artistaId).subscribe();
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.error || 'No se pudo eliminar la canción.'
+          err.error?.error || 'No se pudo eliminar la canciÃ³n.'
         );
       }
     });
@@ -769,7 +776,7 @@ export class MiPerfil implements OnInit {
 
     if (!Number.isInteger(artistaId) || artistaId <= 0) {
       localStorage.removeItem(clave);
-      this.error.set('La firma pendiente no es válida.');
+      this.error.set('La firma pendiente no es vÃ¡lida.');
       return;
     }
 
@@ -777,13 +784,11 @@ export class MiPerfil implements OnInit {
     this.error.set('');
 
     this.artistaService.firmar(artistaId).pipe(
-
       finalize(() => this.cargando.set(false))
-
     ).subscribe({
       next: respuesta => {
         localStorage.removeItem(clave);
-        this.mensaje.set(`¡Ya eres el firmante #${respuesta.numero}!`);
+        this.mensaje.set(`Â¡Ya eres el firmante #${respuesta.numero}!`);
         this.router.navigate(['/']);
       },
       error: err => {
@@ -793,6 +798,66 @@ export class MiPerfil implements OnInit {
     });
   }
 
+  abrirModalEliminarPerfil(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || artista.id !== id || this.eliminandoPerfil()) {
+      return;
+    }
+
+    this.errorEliminarPerfil.set('');
+    this.idPerfilAEliminar.set(id);
+    this.modalEliminarPerfil.set(true);
+  }
+
+  cerrarModalEliminarPerfil(): void {
+    if (this.eliminandoPerfil()) return;
+
+    this.modalEliminarPerfil.set(false);
+    this.idPerfilAEliminar.set(null);
+  }
+
+  confirmarEliminarPerfil(): void {
+    const id = this.idPerfilAEliminar();
+
+    if (id === null || this.eliminandoPerfil()) return;
+
+    this.modalEliminarPerfil.set(false);
+    this.idPerfilAEliminar.set(null);
+    this.eliminarPerfilArtista(id);
+  }
+  eliminarPerfilArtista(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || artista.id !== id || this.eliminandoPerfil()) {
+      return;
+    }
+
+    this.eliminandoPerfil.set(true);
+    this.errorEliminarPerfil.set('');
+    this.mensajeEliminarPerfil.set('');
+
+    this.artistaService.eliminarArtista(id).pipe(
+      finalize(() => this.eliminandoPerfil.set(false))
+    ).subscribe({
+      next: () => {
+        this.auth.actualizarArtistaId(null);
+        this.artistaStore.limpiarPerfil();
+        this.modoEdicionArtista.set(false);
+        this.archivoClip.set(null);
+
+        this.mensajeEliminarPerfil.set(
+          'Tu perfil de artista fue eliminado. Tu cuenta FAN sigue activa.'
+        );
+      },
+      error: err => {
+        this.errorEliminarPerfil.set(
+          err.error?.error ||
+          'No se pudo eliminar tu perfil de artista.'
+        );
+      }
+    });
+  }
   cerrarSesion(): void {
     this.auth.cerrarSesion();
     this.artistaStore.limpiarPerfil();
@@ -804,4 +869,19 @@ export class MiPerfil implements OnInit {
     this.error.set('');
     this.modo.set('login');
   }
-}
+
+  cargarMisMedallas(): void {
+    if (!this.auth.estaAutenticado()) return;
+
+    this.cargandoMedallas.set(true);
+    this.errorMedallas.set('');
+
+    this.artistaService.obtenerMisMedallas().pipe(
+      finalize(() => this.cargandoMedallas.set(false))
+    ).subscribe({
+      next: respuesta => this.medallas.set(respuesta),
+      error: () => this.errorMedallas.set('No se pudieron cargar tus medallas.')
+    });
+  }}
+
+

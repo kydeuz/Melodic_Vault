@@ -33,14 +33,9 @@ public interface IArtista extends JpaRepository<Artista, Integer> {
     boolean existsByUsuarioIdUsuario(Integer idUsuario);
 
     // contador atómico de firmas; no toca @Version (lo pide el ER)
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(clearAutomatically = true)
     @Query("update Artista a set a.firmas = a.firmas + 1 where a.idArtista = :id")
     int incrementarFirmas(@Param("id") Integer id);
-
-
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Artista a set a.canalHabilitado = true where a.idArtista = :id")
-    int habilitarCanal(@Param("id") Integer id);
 
     @Override
     @EntityGraph(attributePaths = "genero")

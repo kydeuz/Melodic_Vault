@@ -338,7 +338,7 @@
       0 0 75px rgba(174, 91, 225, .3);
   }
 }
-/* Alineación del género y su botón de sonido */
+/* AlineaciÃ³n del gÃ©nero y su botÃ³n de sonido */
 .genre-chip {
   display: inline-flex;
   align-items: center;
@@ -411,7 +411,7 @@
   }
 }
 
-/* Halo exterior más amplio y difuminado durante la reproducción */
+/* Halo exterior mÃ¡s amplio y difuminado durante la reproducciÃ³n */
 .record.record-playing {
   animation: record-pulse 2.2s ease-in-out infinite;
 }
@@ -440,7 +440,7 @@
   }
 }
 
-/* Anillos de luz exteriores con degradación progresiva */
+/* Anillos de luz exteriores con degradaciÃ³n progresiva */
 .record.record-playing {
   animation: record-pulse-final 2.6s ease-in-out infinite;
 }
@@ -558,7 +558,7 @@
   }
 }
 
-/* Resplandor interior más visible, en violeta profundo */
+/* Resplandor interior mÃ¡s visible, en violeta profundo */
 .record.record-playing .record-grooves {
   background: radial-gradient(
     circle,
@@ -574,7 +574,7 @@
     inset 0 0 12px rgba(135, 75, 175, .12);
 }
 
-/* Resplandor interior más visible, en violeta profundo */
+/* Resplandor interior mÃ¡s visible, en violeta profundo */
 .record.record-playing .record-grooves {
   background: radial-gradient(
     circle,

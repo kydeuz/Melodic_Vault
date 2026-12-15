@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 import { ArtistaService } from '../../core/services/artista.service';
 import { AuthService } from '../../core/services/auth';
 import { Artista } from '../../core/models/artista.model';
-import { FeedEstado } from '../../core/services/feed-estado';
 
 @Component({
   selector: 'app-descubrir',
@@ -20,9 +19,6 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   private readonly artistaService = inject(ArtistaService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly feed = inject(FeedEstado);
-  private idARestaurar: number | null = null;
-  private restaurando = false;
 
   @ViewChildren('artistCard') tarjetas!: QueryList<ElementRef<HTMLElement>>;
 
@@ -46,16 +42,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   private manejarBucleAudio: (() => void) | null = null;
 
   ngOnInit(): void {
-    this.sonidoActivado.set(this.feed.sonidoActivado);
-    if (this.feed.artistas.length > 0) {
-      this.artistas.set(this.feed.artistas);
-      this.paginaActual.set(this.feed.pagina);
-      this.totalPaginas.set(this.feed.totalPaginas);
-      this.idARestaurar = this.feed.ultimoId;
-      this.restaurando = this.idARestaurar !== null;
-    } else {
-      this.cargarArtistas();
-    }
+    this.cargarArtistas();
   }
 
   ngAfterViewInit(): void {
@@ -66,15 +53,6 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
     this.tarjetas.changes.subscribe(() => this.observarTarjetas());
     this.observarTarjetas();
-
-    if (this.restaurando && this.idARestaurar !== null) {
-      const id = this.idARestaurar;
-      setTimeout(() => {
-        document.querySelector(`[data-artist-id="${id}"]`)
-          ?.scrollIntoView({ block: 'start', behavior: 'instant' });
-        setTimeout(() => (this.restaurando = false), 300);
-      }, 0);
-    }
   }
 
   cargarArtistas(): void {
@@ -83,19 +61,17 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
     this.cargando.set(true);
     this.error.set('');
+
     this.artistaService.obtenerArtistas(this.paginaActual(), 10).subscribe({
       next: respuesta => {
         this.artistas.update(lista => [...lista, ...respuesta.content]);
         this.paginaActual.set(respuesta.number + 1);
         this.totalPaginas.set(respuesta.totalPages);
-        this.feed.artistas = this.artistas();
-        this.feed.pagina = this.paginaActual();
-        this.feed.totalPaginas = this.totalPaginas();
         this.cargando.set(false);
       },
       error: err => {
         console.error('Error al cargar artistas:', err);
-        this.error.set('No se pudieron cargar los artistas. Verifica la conexión con el servidor.');
+        this.error.set('No se pudieron cargar los artistas. Verifica la conexiÃ³n con el servidor.');
         this.cargando.set(false);
       }
     });
@@ -119,12 +95,8 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       const cumpleCondicion =
         entrada.isIntersecting && entrada.intersectionRatio >= 0.7;
 
-        if (cumpleCondicion && !this.restaurando) {
-            this.feed.ultimoId = id;
-          }
-        if (cumpleCondicion && this.sonidoActivado()) {
+      if (cumpleCondicion && this.sonidoActivado()) {
         if (!this.temporizadores.has(tarjeta) && this.artistaSonando() !== id) {
-
           const temporizador = window.setTimeout(() => {
             this.temporizadores.delete(tarjeta);
 
@@ -157,8 +129,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
   async activarSonido(): Promise<void> {
     this.sonidoActivado.update(valor => !valor);
 
-       if (!this.sonidoActivado()) {
-      this.feed.sonidoActivado = false;
+    if (!this.sonidoActivado()) {
       this.detenerAudio();
       this.temporizadores.forEach(t => window.clearTimeout(t));
       this.temporizadores.clear();
@@ -173,8 +144,6 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
       console.error('No se pudo activar el sonido:', err);
       this.sonidoActivado.set(false);
     }
-   this.feed.sonidoActivado = this.sonidoActivado();
-
   }
 
   urlClip(artista: Artista): string | null {
@@ -259,7 +228,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
         this.detenerAudio();
       }, 15000);
     } catch (err) {
-      console.error('No se pudo reproducir la melodía:', err);
+      console.error('No se pudo reproducir la melodÃƒÂ­a:', err);
       this.detenerAudio();
     }
   }
@@ -331,12 +300,11 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
               : a
           )
         );
-        this.feed.artistas = this.artistas();
         this.firmandoArtistaId.set(null);
       },
       error: err => {
         this.error.set(err.error?.error ||
-          'No se pudo registrar tu firma. Inténtalo nuevamente.');
+          'No se pudo registrar tu firma. IntÃ©ntalo nuevamente.');
         this.firmandoArtistaId.set(null);
       }
     });
@@ -357,3 +325,8 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
     this.audioContext?.close();
   }
 }
+
+
+
+
+

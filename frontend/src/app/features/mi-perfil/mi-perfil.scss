@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: block;
   min-height: 100%;
 }
@@ -70,36 +70,42 @@
   }
 }
 
+form label, .formulario-edicion-artista label {
+  margin: 13px 0 8px;
+  color: #e4d6ec;
+  font-size: 13px;
+}
+
+form input, form select, .formulario-edicion-artista input, .formulario-edicion-artista select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #493653;
+  border-radius: 10px;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+form input, form select { background: #100d16; }
+.formulario-edicion-artista input, .formulario-edicion-artista select { background: #1b1423; }
+
+form input:focus, form select:focus, .formulario-edicion-artista input:focus, .formulario-edicion-artista select:focus {
+  border-color: #c78bea;
+}
+
+form select option, .formulario-edicion-artista select option {
+  background: #1b1423;
+}
 form {
   display: flex;
   flex-direction: column;
 
-  label {
-    margin: 13px 0 8px;
-    color: #e4d6ec;
-    font-size: 13px;
-  }
 
-  input,
-  select {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #493653;
-    border-radius: 10px;
-    outline: none;
-    background: #100d16;
-    color: #fff;
-    font: inherit;
-    box-sizing: border-box;
 
-    &:focus {
-      border-color: #c78bea;
-    }
-  }
 
-  select option {
-    background: #1b1423;
-  }
+
+
 }
 
 .boton-principal {
@@ -280,7 +286,7 @@ form {
   overflow-y: auto;
 }
 
-/* Ventana de creación de artista */
+/* Ventana de creacion de artista */
 .modal-artista {
   width: 100%;
   max-width: 480px;
@@ -449,7 +455,7 @@ form {
   }
 }
 
-/* Panel de administración del artista */
+/* Panel de administracion del artista */
 .perfil-card:has(.panel-artista) {
   max-width: 900px;
 }
@@ -521,7 +527,7 @@ form {
 }
 
 
-/* Formulario de edición del perfil artístico */
+/* Formulario de edicion del perfil artistico */
 .acciones-perfil-artista {
   margin-top: 18px;
 }
@@ -546,32 +552,11 @@ form {
     line-height: 1.5;
   }
 
-  label {
-    margin: 13px 0 8px;
-    color: #e4d6ec;
-    font-size: 13px;
-  }
 
-  input,
-  select {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #493653;
-    border-radius: 10px;
-    outline: none;
-    background: #1b1423;
-    color: #fff;
-    font: inherit;
-    box-sizing: border-box;
 
-    &:focus {
-      border-color: #c78bea;
-    }
-  }
 
-  select option {
-    background: #1b1423;
-  }
+
+
 }
 
 @media (max-width: 480px) {
@@ -581,7 +566,7 @@ form {
 }
 
 /* ==========================================
-   DISCografía DEL ARTISTA
+   DISCOGRAFIA DEL ARTISTA
 ========================================== */
 
 .seccion-discografia {
@@ -649,8 +634,9 @@ form {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  justify-content: flex-end;
+  margin-top: 10px;
 }
-
 .lista-canciones {
   margin: 20px 0;
 
@@ -730,10 +716,6 @@ form {
   }
 }
 
-.acciones-discografia {
-  justify-content: flex-end;
-  margin-top: 10px;
-}
 
 .mensaje.exito {
   color: #8ed8ad;
@@ -758,7 +740,7 @@ form {
 }
 
 
-/* Botones de formularios de discografía */
+/* Botones de formularios de discografia */
 .formulario-discografia .acciones-discografia {
   display: flex;
   flex-direction: row;
@@ -919,6 +901,94 @@ form {
     > .tarjeta-album .encabezado-album {
       align-items: flex-start;
       flex-direction: column;
+    }
+  }
+}
+
+.usuario-info .usuario-email{margin:12px 0;color:#f5edf9;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.seccion-medallas{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;width:100%;margin:28px 0}
+.seccion-medallas h3,.seccion-medallas>p{grid-column:1/-1}
+.seccion-medallas h3{margin:0 0 6px;color:#f5edf9;font-size:20px}
+.seccion-medallas .med{display:flex;align-items:center;gap:14px;min-width:0;padding:17px;border:1px solid rgba(199,139,234,.25);border-radius:14px;background:linear-gradient(145deg,#21172b,#100d16)}
+.seccion-medallas .med em{flex-shrink:0;min-width:48px;color:#d9a7f1;font-size:26px;font-weight:800;font-style:normal}
+.seccion-medallas .med b{color:#f5edf9}
+.seccion-medallas .med .hint{color:#a99aaf;font-size:12px}
+.boton-eliminar-perfil{display:block;width:100%;margin-top:12px;padding:13px;border:1px solid rgba(199,139,234,.3);border-radius:10px;background:rgba(199,139,234,.06);color:#c78bea;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s}
+.boton-eliminar-perfil:hover{border-color:#c78bea;background:rgba(199,139,234,.14)}
+.boton-eliminar-perfil:disabled{opacity:.5;cursor:wait}
+@media(max-width:480px){.seccion-medallas{grid-template-columns:1fr}}
+
+/* Confirmacion de eliminacion del perfil */
+.modal-confirmar-eliminacion {
+  max-width: 440px;
+}
+
+.boton-eliminar-confirmacion {
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #b42335;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #d12d43;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+/* Distribucion de firmas por ciudad */
+.resumen-ciudades {
+  margin-top: 22px;
+  padding: 28px;
+  border: 1px solid rgba(199, 139, 234, 0.2);
+  border-radius: 16px;
+  background: #100d16;
+
+  h3 {
+    margin: 0 0 22px;
+    color: #d9a7f1;
+    font-size: 20px;
+  }
+
+  .fila-ciudad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 65px;
+    margin-top: 14px;
+    padding: 14px 24px;
+    border: 1px solid rgba(199, 139, 234, 0.18);
+    border-radius: 12px;
+    background: #1b1423;
+  }
+
+  .nombre-ciudad {
+    color: #f5edf9;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .cantidad-firmas {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    strong {
+      color: #d9a7f1;
+      font-size: 26px;
+    }
+
+    small {
+      color: #a99aaf;
+      font-size: 12px;
     }
   }
 }
