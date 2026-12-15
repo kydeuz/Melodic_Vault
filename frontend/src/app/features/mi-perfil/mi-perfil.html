@@ -1,4 +1,4 @@
-﻿<section class="perfil-container">
+<section class="perfil-container">
   <div class="perfil-card">
 
     <ng-container *ngIf="!auth.estaAutenticado(); else sesionActiva">
@@ -183,7 +183,7 @@
 
             <section class="resumen-firmas">
               <h3>{{ artista.firmas ?? 0 }}</h3>
-              <p>Firmas de {{ artista.meta ?? 50 }}</p>
+              <p>Firmas de {{ artista.meta }}</p>
 
               <p *ngIf="!artista.canalHabilitado">
                 Faltan {{ firmasRestantes(artista.meta, artista.firmas) }}
@@ -194,6 +194,21 @@
                 ¡Tu canal LIVE está habilitado!
               </p>
             </section>
+
+@if (artista.ciudades?.length > 0) {
+  <section class="resumen-ciudades">
+    <h3>Dónde está tu gente</h3>
+    @for (c of artista.ciudades; track c.ciudad) {
+      <div class="fila-ciudad">
+        <span class="nombre-ciudad">{{ c.ciudad }}</span>
+        <span class="cantidad-firmas">
+          <strong>{{ c.firmas }}</strong>
+          <small>firmas</small>
+        </span>
+      </div>
+    }
+  </section>
+}
 
             <div class="acciones-perfil-artista" *ngIf="!modoEdicionArtista()">
   <button
@@ -692,8 +707,8 @@
         type="button"
         class="boton-eliminar-perfil"
         [disabled]="eliminandoPerfil()"
-        (click)="eliminarPerfilArtista(artista.id)">
-        {{ eliminandoPerfil() ? 'Eliminando perfil...' : 'Eliminar perfil de artista' }}
+        (click)="abrirModalEliminarPerfil(artista.id)">
+        {{ eliminandoPerfil() ? 'Eliminando perfil...' : 'Eliminar mi perfil' }}
       </button>
 
       <p class="mensaje error" *ngIf="errorEliminarPerfil()">
@@ -845,3 +860,44 @@
 
 
 
+
+<!-- Modal de confirmación para eliminar perfil -->
+<div
+  class="modal-overlay"
+  *ngIf="modalEliminarPerfil()"
+  (click)="cerrarModalEliminarPerfil()">
+
+  <section
+    class="modal-artista modal-confirmar-eliminacion"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-eliminar-perfil"
+    (click)="$event.stopPropagation()">
+
+    <div class="modal-encabezado">
+      <div>
+        <span class="modal-etiqueta">MELODIC VAULT</span>
+        <h2 id="titulo-eliminar-perfil">Eliminar mi perfil</h2>
+        <p>Se borran tus álbumes, canciones, firmas, fechas y tu clip. Podrás crear otro perfil.</p>
+      </div>
+    </div>
+
+    <div class="modal-acciones">
+      <button
+        type="button"
+        class="boton-eliminar-confirmacion"
+        [disabled]="eliminandoPerfil()"
+        (click)="confirmarEliminarPerfil()">
+        Eliminar
+      </button>
+
+      <button
+        type="button"
+        class="boton-cancelar"
+        [disabled]="eliminandoPerfil()"
+        (click)="cerrarModalEliminarPerfil()">
+        Cancelar
+      </button>
+    </div>
+  </section>
+</div>

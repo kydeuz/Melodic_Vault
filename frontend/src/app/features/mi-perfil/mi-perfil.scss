@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: block;
   min-height: 100%;
 }
@@ -286,7 +286,7 @@ form {
   overflow-y: auto;
 }
 
-/* Ventana de creación de artista */
+/* Ventana de creacion de artista */
 .modal-artista {
   width: 100%;
   max-width: 480px;
@@ -455,7 +455,7 @@ form {
   }
 }
 
-/* Panel de administración del artista */
+/* Panel de administracion del artista */
 .perfil-card:has(.panel-artista) {
   max-width: 900px;
 }
@@ -527,7 +527,7 @@ form {
 }
 
 
-/* Formulario de edición del perfil artístico */
+/* Formulario de edicion del perfil artistico */
 .acciones-perfil-artista {
   margin-top: 18px;
 }
@@ -566,7 +566,7 @@ form {
 }
 
 /* ==========================================
-   DISCografía DEL ARTISTA
+   DISCOGRAFIA DEL ARTISTA
 ========================================== */
 
 .seccion-discografia {
@@ -634,8 +634,9 @@ form {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  justify-content: flex-end;
+  margin-top: 10px;
 }
-
 .lista-canciones {
   margin: 20px 0;
 
@@ -715,10 +716,6 @@ form {
   }
 }
 
-.acciones-discografia {
-  justify-content: flex-end;
-  margin-top: 10px;
-}
 
 .mensaje.exito {
   color: #8ed8ad;
@@ -743,7 +740,7 @@ form {
 }
 
 
-/* Botones de formularios de discografía */
+/* Botones de formularios de discografia */
 .formulario-discografia .acciones-discografia {
   display: flex;
   flex-direction: row;
@@ -920,3 +917,78 @@ form {
 .boton-eliminar-perfil:hover{border-color:#c78bea;background:rgba(199,139,234,.14)}
 .boton-eliminar-perfil:disabled{opacity:.5;cursor:wait}
 @media(max-width:480px){.seccion-medallas{grid-template-columns:1fr}}
+
+/* Confirmacion de eliminacion del perfil */
+.modal-confirmar-eliminacion {
+  max-width: 440px;
+}
+
+.boton-eliminar-confirmacion {
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #b42335;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #d12d43;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+/* Distribucion de firmas por ciudad */
+.resumen-ciudades {
+  margin-top: 22px;
+  padding: 28px;
+  border: 1px solid rgba(199, 139, 234, 0.2);
+  border-radius: 16px;
+  background: #100d16;
+
+  h3 {
+    margin: 0 0 22px;
+    color: #d9a7f1;
+    font-size: 20px;
+  }
+
+  .fila-ciudad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 65px;
+    margin-top: 14px;
+    padding: 14px 24px;
+    border: 1px solid rgba(199, 139, 234, 0.18);
+    border-radius: 12px;
+    background: #1b1423;
+  }
+
+  .nombre-ciudad {
+    color: #f5edf9;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .cantidad-firmas {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    strong {
+      color: #d9a7f1;
+      font-size: 26px;
+    }
+
+    small {
+      color: #a99aaf;
+      font-size: 12px;
+    }
+  }
+}

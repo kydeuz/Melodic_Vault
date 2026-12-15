@@ -1,4 +1,4 @@
-﻿import { Component, computed, signal, OnInit } from '@angular/core';
+import { Component, computed, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,6 +45,8 @@ modo = signal<'login' | 'registro'>('login');
   error = signal('');
   mensaje = signal('');
   eliminandoPerfil = signal(false);
+  modalEliminarPerfil = signal(false);
+  idPerfilAEliminar = signal<number | null>(null);
   errorEliminarPerfil = signal('');
   mensajeEliminarPerfil = signal('');
 
@@ -133,7 +135,7 @@ modo = signal<'login' | 'registro'>('login');
     });
   }
   firmasRestantes(meta: number | null, firmas: number | null): number {
-    return Math.max(0, (meta ?? 50) - (firmas ?? 0));
+    return Math.max(0, (meta ?? 0) - (firmas ?? 0));
   }
   alternarPassword(): void {
     this.mostrarPassword.update(valor => !valor);
@@ -169,7 +171,7 @@ modo = signal<'login' | 'registro'>('login');
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error.set(err.error?.mensaje || err.error?.message ||
+        this.error.set(err.error?.error ||
           'No se pudo iniciar sesiÃ³n. Verifica tus datos.');
       }
     });
@@ -211,7 +213,7 @@ modo = signal<'login' | 'registro'>('login');
         this.procesarFirmaPendiente();
       },
       error: (err) => {
-        this.error.set(err.error?.mensaje || err.error?.message ||
+        this.error.set(err.error?.error ||
           'No se pudo completar el registro. Comprueba si la cuenta ya existe.');
       }
     });
@@ -414,8 +416,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorClip.set(
-          err.error?.message ||
-          err.error?.mensaje ||
+          err.error?.error ||
           'No se pudo subir el clip musical.'
         );
       }
@@ -477,7 +478,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorSala.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo guardar el evento.'
+          err.error?.error || 'No se pudo guardar el evento.'
         );
       }
     });
@@ -501,7 +502,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorSala.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo eliminar el evento.'
+          err.error?.error || 'No se pudo eliminar el evento.'
         );
       }
     });
@@ -623,7 +624,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo guardar el Ã¡lbum.'
+          err.error?.error || 'No se pudo guardar el Ã¡lbum.'
         );
       }
     });
@@ -647,7 +648,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo eliminar el Ã¡lbum.'
+          err.error?.error || 'No se pudo eliminar el Ã¡lbum.'
         );
       }
     });
@@ -730,7 +731,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo guardar la canciÃ³n.'
+          err.error?.error || 'No se pudo guardar la canciÃ³n.'
         );
       }
     });
@@ -754,7 +755,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorDiscografia.set(
-          err.error?.message || err.error?.mensaje || 'No se pudo eliminar la canciÃ³n.'
+          err.error?.error || 'No se pudo eliminar la canciÃ³n.'
         );
       }
     });
@@ -797,18 +798,40 @@ modo = signal<'login' | 'registro'>('login');
     });
   }
 
-  eliminarPerfilArtista(id: number): void {
+  abrirModalEliminarPerfil(id: number): void {
     const artista = this.artistaStore.perfil();
 
     if (!artista || artista.id !== id || this.eliminandoPerfil()) {
       return;
     }
 
-    const confirmado = confirm(
-      '¿Estás segura de eliminar tu perfil de artista? Se eliminarán también tus álbumes, canciones, firmas, salas y clip musical. Tu cuenta FAN y tu sesión seguirán activas. Esta acción no se puede deshacer.'
-    );
+    this.errorEliminarPerfil.set('');
+    this.idPerfilAEliminar.set(id);
+    this.modalEliminarPerfil.set(true);
+  }
 
-    if (!confirmado) return;
+  cerrarModalEliminarPerfil(): void {
+    if (this.eliminandoPerfil()) return;
+
+    this.modalEliminarPerfil.set(false);
+    this.idPerfilAEliminar.set(null);
+  }
+
+  confirmarEliminarPerfil(): void {
+    const id = this.idPerfilAEliminar();
+
+    if (id === null || this.eliminandoPerfil()) return;
+
+    this.modalEliminarPerfil.set(false);
+    this.idPerfilAEliminar.set(null);
+    this.eliminarPerfilArtista(id);
+  }
+  eliminarPerfilArtista(id: number): void {
+    const artista = this.artistaStore.perfil();
+
+    if (!artista || artista.id !== id || this.eliminandoPerfil()) {
+      return;
+    }
 
     this.eliminandoPerfil.set(true);
     this.errorEliminarPerfil.set('');
@@ -829,8 +852,7 @@ modo = signal<'login' | 'registro'>('login');
       },
       error: err => {
         this.errorEliminarPerfil.set(
-          err.error?.message ||
-          err.error?.mensaje ||
+          err.error?.error ||
           'No se pudo eliminar tu perfil de artista.'
         );
       }
