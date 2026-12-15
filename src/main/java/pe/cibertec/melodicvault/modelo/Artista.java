@@ -2,6 +2,7 @@ package pe.cibertec.melodicvault.modelo;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import org.hibernate.annotations.OptimisticLock;
 
 @Entity
 @Table(name = "artista")
@@ -28,10 +29,11 @@ public class Artista {
     @JoinColumn(name = "id_genero", nullable = false)
     private Genero genero;
 
-    @PositiveOrZero(message = "Las firmas no pueden ser negativas")
+    @OptimisticLock(excluded = true)
     @Column(nullable = false)
     private Integer firmas = 0;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "canal_habilitado", nullable = false)
     private Boolean canalHabilitado = false;
 

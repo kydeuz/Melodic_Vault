@@ -175,7 +175,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
         audio.currentTime = inicio;
 
         this.manejarBucleAudio = () => {
-          if (audio.currentTime >= inicio + 15) {
+          if (audio.currentTime >= inicio + 10) {
             audio.currentTime = inicio;
           }
         };
@@ -226,7 +226,7 @@ export class Descubrir implements OnInit, AfterViewInit, OnDestroy {
 
       this.temporizadorFin = window.setTimeout(() => {
         this.detenerAudio();
-      }, 15000);
+      }, 10000);
     } catch (err) {
       console.error('No se pudo reproducir la melodÃƒÂ­a:', err);
       this.detenerAudio();

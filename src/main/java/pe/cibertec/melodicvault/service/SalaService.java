@@ -11,15 +11,18 @@ import pe.cibertec.melodicvault.interfacesService.ISalaService;
 import pe.cibertec.melodicvault.modelo.Artista;
 import pe.cibertec.melodicvault.modelo.Sala;
 import pe.cibertec.melodicvault.modelo.Usuario;
+import pe.cibertec.melodicvault.excepcion.ConflictoException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Service
 public class SalaService implements ISalaService {
 
     private static final String TIPO_LIVE = "LIVE";
     private static final String TITULO_LIVE_INICIAL = "Primer live con su gente";
-    private static final int DIAS_HASTA_LIVE_INICIAL = 7;
+    private static final int DIAS_HASTA_LIVE_INICIAL = 3;
 
     private final ISala salaRepo;
     private final IArtista artistaRepo;
@@ -38,8 +41,9 @@ public class SalaService implements ISalaService {
         sala.setArtista(artista);
         sala.setTipo(TIPO_LIVE);
         sala.setTitulo(TITULO_LIVE_INICIAL);
-        sala.setFecha(LocalDateTime.now().plusDays(DIAS_HASTA_LIVE_INICIAL));
-        // lugar vacÃ­o: la entidad lo guarda como "Por confirmar" (@PrePersist)
+        sala.setFecha(LocalDate.now(ZoneId.of("America/Lima"))
+                .plusDays(DIAS_HASTA_LIVE_INICIAL).atTime(20, 0));
+
         return salaRepo.save(sala);
     }
 
@@ -49,7 +53,9 @@ public class SalaService implements ISalaService {
         Artista artista = artistaRepo.findById(req.artistaId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Artista no encontrado"));
         permisos.exigirDuenoOAdmin(artista, usuario);
-
+        if ("LIVE".equals(req.tipo()) && !Boolean.TRUE.equals(artista.getCanalHabilitado())) {
+            throw new ConflictoException("El canal de este artista aún no está habilitado");
+        }
 
         Sala sala = new Sala();
         sala.setArtista(artista);
