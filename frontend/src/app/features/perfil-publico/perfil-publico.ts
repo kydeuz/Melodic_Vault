@@ -47,8 +47,8 @@ export class PerfilPublico implements OnInit, OnDestroy {
         this.detenerReproduccion();
 
         if (!slug) {
-          this.error.set('No se encontró el identificador del artista.');
-          this.diagnostico.set('No se recibió el identificador del artista.');
+          this.error.set('No se encontrÃ³ el identificador del artista.');
+          this.diagnostico.set('No se recibiÃ³ el identificador del artista.');
           this.cargando.set(false);
           return EMPTY;
         }
@@ -60,7 +60,7 @@ export class PerfilPublico implements OnInit, OnDestroy {
             this.error.set(
               err.error?.error || err.message || 'No se pudo cargar el perfil.'
             );
-            this.diagnostico.set('La consulta terminó con un error.');
+            this.diagnostico.set('La consulta terminÃ³ con un error.');
             this.cargando.set(false);
             return EMPTY;
           })
@@ -186,8 +186,8 @@ export class PerfilPublico implements OnInit, OnDestroy {
       }, 50);
 
     } catch (err) {
-      console.error('No se pudo iniciar la melodía de ejemplo:', err);
-      this.error.set('No se pudo iniciar la melodía de ejemplo.');
+      console.error('No se pudo iniciar la melodÃ­a de ejemplo:', err);
+      this.error.set('No se pudo iniciar la melodÃ­a de ejemplo.');
       this.reproduciendo.set(false);
     }
   }

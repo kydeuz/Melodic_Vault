@@ -119,7 +119,7 @@ export class ArtistaStore {
 
   private establecerError(error: unknown, mensajePredeterminado: string): void {
     if (error instanceof HttpErrorResponse) {
-      const mensaje = error.error?.message || error.error?.mensaje;
+      const mensaje = error.error?.error;
 
       this.errorActual.set(
         typeof mensaje === 'string' ? mensaje : mensajePredeterminado

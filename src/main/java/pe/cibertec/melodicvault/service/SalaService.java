@@ -12,9 +12,7 @@ import pe.cibertec.melodicvault.modelo.Artista;
 import pe.cibertec.melodicvault.modelo.Sala;
 import pe.cibertec.melodicvault.modelo.Usuario;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 @Service
 public class SalaService implements ISalaService {
@@ -40,9 +38,8 @@ public class SalaService implements ISalaService {
         sala.setArtista(artista);
         sala.setTipo(TIPO_LIVE);
         sala.setTitulo(TITULO_LIVE_INICIAL);
-
-        sala.setFecha(LocalDate.now(ZoneId.of("America/Lima")).plusDays(3).atTime(20, 0));
-
+        sala.setFecha(LocalDateTime.now().plusDays(DIAS_HASTA_LIVE_INICIAL));
+        // lugar vacÃ­o: la entidad lo guarda como "Por confirmar" (@PrePersist)
         return salaRepo.save(sala);
     }
 
