@@ -15,6 +15,13 @@ export interface FirmaResponse {
   canalHabilitado: boolean;
   restantesHoy: number;
 }
+export interface FirmaMedallaResponse {
+  artistaId: number;
+  slug: string;
+  artistaNombre: string;
+  numero: number;
+  fecha: string;
+}
 
 export interface CrearArtistaRequest {
   slug: string;
@@ -100,4 +107,11 @@ export class ArtistaService {
       {}
     );
   }
-}
+
+  obtenerMisMedallas(): Observable<FirmaMedallaResponse[]> {
+    return this.http.get<FirmaMedallaResponse[]>(
+      'http://localhost:8080/api/firmas/mias'
+    );
+  }}
+
+

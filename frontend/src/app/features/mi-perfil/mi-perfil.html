@@ -1,4 +1,4 @@
-<section class="perfil-container">
+﻿<section class="perfil-container">
   <div class="perfil-card">
 
     <ng-container *ngIf="!auth.estaAutenticado(); else sesionActiva">
@@ -117,10 +117,38 @@
 
       <div class="usuario-info">
         <div class="avatar">♫</div>
-        <p>{{ auth.obtenerUsuario()?.email }}</p>
+        <p class="usuario-email">{{ auth.obtenerUsuario()?.email }}</p>
+
+        
         <span class="rol">{{ auth.obtenerUsuario()?.rol }}</span>
         <span class="ciudad">{{ auth.obtenerUsuario()?.ciudad }}</span>
       </div>
+
+      <section class="seccion-medallas">
+  <h3>Mis medallas</h3>
+
+  <p *ngIf="cargandoMedallas()" class="hint">
+    Cargando tus medallas...
+  </p>
+
+  <p class="mensaje error" *ngIf="errorMedallas()">
+    {{ errorMedallas() }}
+  </p>
+
+  <p class="hint"
+     *ngIf="!cargandoMedallas() && !errorMedallas() && medallas().length === 0">
+    Aún no das ninguna pepa. Ve a Descubrir, escucha un clip y dásela al que te guste.
+  </p>
+
+  <div class="med" *ngFor="let medalla of medallas()">
+    <em>#{{ medalla.numero }}</em>
+    <div>
+      <b>{{ medalla.artistaNombre }}</b>
+      <br>
+      <span class="hint">Fuiste de los primeros en apoyarlo.</span>
+    </div>
+  </div>
+</section>
 
       <div class="artista-opciones" *ngIf="!auth.tienePerfilArtista(); else perfilArtistaExistente">
         <p>¿También haces música?</p>
@@ -168,13 +196,13 @@
             </section>
 
             <div class="acciones-perfil-artista" *ngIf="!modoEdicionArtista()">
-              <button
-                type="button"
-                class="boton-principal"
-                (click)="abrirEdicionArtista()">
-                Editar mis datos
-              </button>
-            </div>
+  <button
+    type="button"
+    class="boton-principal"
+    (click)="abrirEdicionArtista()">
+    Editar mis datos
+  </button>
+</div>
 
             <form
               class="formulario-edicion-artista"
@@ -385,7 +413,7 @@
                   <h5>Canciones</h5>
 
                   <p *ngIf="album.canciones.length === 0">
-                    Este álbum todavía no tiene canciones.
+                    Este álbum todavÃ­a no tiene canciones.
                   </p>
 
                   <div
@@ -658,6 +686,19 @@
         (click)="cerrarSesion()">
         Cerrar sesión
       </button>
+
+      <button
+        *ngIf="auth.tienePerfilArtista() && artistaStore.perfil() as artista"
+        type="button"
+        class="boton-eliminar-perfil"
+        [disabled]="eliminandoPerfil()"
+        (click)="eliminarPerfilArtista(artista.id)">
+        {{ eliminandoPerfil() ? 'Eliminando perfil...' : 'Eliminar perfil de artista' }}
+      </button>
+
+      <p class="mensaje error" *ngIf="errorEliminarPerfil()">
+        {{ errorEliminarPerfil() }}
+      </p>
     </ng-template>
 
   </div>
@@ -789,6 +830,14 @@
     </form>
   </section>
 </div>
+
+
+
+
+
+
+
+
 
 
 
